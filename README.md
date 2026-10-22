@@ -4,11 +4,24 @@ CNPC-ImmersiveBoss is a Forge mod targeting **CustomNPCs** and **CNPC Gecko Addo
 
 CNPC-ImmersiveBoss 是一个面向 **CustomNPCs** 与 **CNPC Gecko Addon** 的 Forge 模组。它为 GeckoLib NPC 模型提供可随骨骼动画旋转、移动的 OBB（有向包围盒）多碰撞箱，并补充自定义 Boss 血条、分部位受伤、碰撞脚本事件和定时碰撞伤害 API。
 
-本文档对应当前源码版本 `0.5.8`。
-This documentation corresponds to source version `0.5.8`.
+本文档对应当前源码版本 `0.6.1`。
+This documentation corresponds to source version `0.6.1`.
 
 > Full topic tutorials are available in the [Wiki](docs/wiki/Home.md): [Installation and Quick Start](docs/wiki/Installation-and-Quick-Start.md) · [Hitbox Modeling](docs/wiki/Hitbox-Modeling.md) · [Combat and Interaction](docs/wiki/Combat-and-Interaction.md) · [Custom Boss Bar](docs/wiki/Custom-Boss-Bar.md) · [Scripting API (including Throws)](docs/wiki/Scripting-API.md) · [Troubleshooting](docs/wiki/Troubleshooting.md)
 > 完整分主题教程见 [Wiki](docs/wiki/Home.md)：[安装与快速开始](docs/wiki/Installation-and-Quick-Start.md) · [碰撞箱建模](docs/wiki/Hitbox-Modeling.md) · [战斗与交互](docs/wiki/Combat-and-Interaction.md) · [自定义 Boss 血条](docs/wiki/Custom-Boss-Bar.md) · [脚本 API（含投技）](docs/wiki/Scripting-API.md) · [常见问题](docs/wiki/Troubleshooting.md)
+
+## 0.6.1 更新 / Update
+
+- 新增 NPC 绕圈与直线冲刺 API，支持三维冲刺、缓动曲线、动画和主动停止；转向限制在未索敌、未战斗时同样生效。
+- Added NPC orbit and dash APIs with 3D movement, easing curves, animations, and interruption. Turn limits also apply outside combat.
+- 提供自动空中俯冲脚本：索敌后绕圈、俯冲攻击、回升并循环，无需右键交互；计时改用世界 tick，避免一直绕圈。
+- Added an automatic aerial dive example that orbits, attacks, and returns to cruising altitude without interaction. World-tick timing prevents repeated orbit resets from postponing the dive.
+- 投技回调支持动画名、函数与 `null`，补充默认参数重载，并修复投技相机递归更新及玩家碰撞恢复。
+- Throw callbacks accept animation names, functions, or `null`; optional-argument overloads and camera/collision restoration are improved.
+- 新增可按玩家控制的电影黑边命令，客户端效果默认关闭；构建依赖更新至 CNPC Gecko Addon CE `1.2.5`。
+- Added per-player cinematic bars, disabled by default in client configuration. The build now uses CNPC Gecko Addon CE `1.2.5`.
+
+详情 / Details: [0.6.1 更新说明](docs/wiki/Release-0.6.1.md) · [NPC 移动与空中俯冲](docs/wiki/NPC-Movement.md) · [电影黑边](docs/wiki/Cinematic-Bars.md)。
 
 ## 0.5.8 更新 / Update
 
@@ -96,7 +109,7 @@ The current project is developed and verified with the following environment:
 | Java | `17` |
 | GeckoLib | `4.8.4` |
 | CustomNPCs | `CustomNPCs-1.20.1-GBPort-Unofficial-1.20.1.20260711` |
-| CNPC Gecko Addon | 推荐 / Recommended `CNPC-Gecko-Addon-CE 1.2.2` |
+| CNPC Gecko Addon | 当前构建 / Current build `CNPC-Gecko-Addon-CE 1.2.5` |
 
 安装步骤：
 Installation steps:
@@ -928,9 +941,9 @@ startThrow(npc, target, animation, durationTicks, returnToStart,
 | Parameter | Description |
 | :--- | :--- |
 | `returnToStart` | `true` -> teleport player back to start position on finish/escape; `false` -> keep server-recorded end position / `true` 时将玩家送回起始位置；`false` 时保留结束位置 |
-| `struggleMode` | `none` / `ad` / `space` / `shift` (or numeric `0`-`3`, static API only) |
+| `struggleMode` | `none` / `ad` / `space` / `shift`, or numeric `0`-`3` in both static and wrapper APIs |
 | `difficulty` | Positive number / 正数 |
-| `onEscape`, `onFinish` | Callbacks with signature `(npc, player)`, fired only on normal completion / 仅在对应流程正常完成时触发 |
+| `onEscape`, `onFinish` | Function `(npc, player)`, animation name, or `null`; fired only for the corresponding outcome / 函数、动画名或 `null`，仅在对应结果发生时触发 |
 
 ### Utility methods / 实用方法
 
@@ -941,8 +954,11 @@ BossAPI.isThrowActive(target);   // Check if a throw is in progress / 是否仍�
 
 ### Struggle-mode pitfall / 挣扎模式注意事项
 
-Use `none`, `ad`, `space`, or `shift` for struggle modes. Numeric modes `0`-`3` are supported by the static API only. When calling the wrapper directly with two `null` callbacks, always pass a **string** mode to avoid Nashorn overload ambiguity.
-挣扎模式支持字符串 `none`、`ad`、`space`、`shift`，数字 `0`-`3` 仅限静态 API。直接使用包装器调用且回调为 `null` 时，**必须使用字符串**模式以避免 Nashorn 重载歧义。
+Use `none`, `ad`, `space`, or `shift`, or numeric modes `0`-`3`, with either the static API or the NPC wrapper. Trailing options may be omitted; defaults are no struggle, difficulty `5`, no return-to-start, and no callbacks.
+静态 API 和 NPC 包装器均支持字符串 `none`、`ad`、`space`、`shift` 与数字 `0`-`3`。末尾选项可省略，默认不挣扎、难度 `5`、不回起始位置且无回调。
+
+Callback arguments may be animation-name strings, functions, or `null`; see [Throw scripting](docs/wiki/Throw-Scripting.md) for examples.
+回调可传动画名字符串、函数或 `null`，示例见 [Throw scripting](docs/wiki/Throw-Scripting.md)。
 
 ### Configuration / 配置
 
