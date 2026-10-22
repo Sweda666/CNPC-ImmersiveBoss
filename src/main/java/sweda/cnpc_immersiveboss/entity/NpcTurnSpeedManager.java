@@ -27,6 +27,8 @@ public final class NpcTurnSpeedManager {
     private static final float REAR_LOCK_EXIT_DEGREES = 135.0F;
     private static final ThreadLocal<Boolean> IMMEDIATE_ROTATION =
         ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Boolean> INTERNAL_ROTATION =
+        ThreadLocal.withInitial(() -> false);
 
     private NpcTurnSpeedManager() {}
 
@@ -45,6 +47,7 @@ public final class NpcTurnSpeedManager {
             && !state.cnpc_immersiveboss$isTurnStateInitialized()) {
             initializeState(npc);
         }
+        npc.updateClient();
         return true;
     }
 
@@ -67,6 +70,7 @@ public final class NpcTurnSpeedManager {
         if (!enabled && npc instanceof INpcTurnState state) {
             state.cnpc_immersiveboss$clearTurnState();
         }
+        npc.updateClient();
         return true;
     }
 
@@ -84,6 +88,7 @@ public final class NpcTurnSpeedManager {
         IMixinDataAI settings = getSettings(npc);
         if (settings == null) return false;
         settings.cnpc_immersiveboss$setMinimumNavigationSpeedScale(scale);
+        npc.updateClient();
         return true;
     }
 
@@ -98,12 +103,13 @@ public final class NpcTurnSpeedManager {
         settings.cnpc_immersiveboss$setRotationLimitEnabled(false);
         npc.getPersistentData().remove(LEGACY_TURN_SPEED_LIMIT_KEY);
         if (npc instanceof INpcTurnState state) state.cnpc_immersiveboss$clearTurnState();
+        npc.updateClient();
         return existed;
     }
 
     /** Queues an ordinary NPCWrapper.setRotation call as a gradual target. */
     public static boolean shouldDeferRotation(EntityNPCInterface npc, float rotation) {
-        if (isImmediateRotation() || !canConfigure(npc) || !Float.isFinite(rotation)
+        if (isInternalRotation() || !canConfigure(npc) || !Float.isFinite(rotation)
             || getLimit(npc) < 0.0F || !(npc instanceof INpcTurnState state)) {
             return false;
         }
@@ -111,6 +117,35 @@ public final class NpcTurnSpeedManager {
         if (!state.cnpc_immersiveboss$isTurnStateInitialized()) initializeState(npc);
         state.cnpc_immersiveboss$setRequestedRotation(Mth.wrapDegrees(rotation));
         return true;
+    }
+
+    /**
+     * Client-side query used by CNPC's renderer.  The normal configuration
+     * accessors are server-only because scripts must not mutate NPC state from
+     * a client, but rendering still needs to know whether the server enabled
+     * the limiter for this entity.
+     */
+    public static boolean isRotationLimitEnabledForRender(EntityNPCInterface npc) {
+        if (npc == null || npc.isRemoved() || !(npc.ais instanceof IMixinDataAI settings)) {
+            return false;
+        }
+        return settings.cnpc_immersiveboss$isRotationLimitEnabled();
+    }
+
+    /** Returns whether a rotation write originates from this limiter itself. */
+    public static boolean isInternalRotation() {
+        return isImmediateRotation() || Boolean.TRUE.equals(INTERNAL_ROTATION.get());
+    }
+
+    /** Runs an allowed-orientation write without feeding it back into the limiter. */
+    public static void runInternalRotation(Runnable action) {
+        Boolean previous = INTERNAL_ROTATION.get();
+        INTERNAL_ROTATION.set(true);
+        try {
+            action.run();
+        } finally {
+            INTERNAL_ROTATION.set(previous);
+        }
     }
 
     public static void setRotationImmediate(ICustomNpc wrapper, float rotation) {
@@ -125,12 +160,14 @@ public final class NpcTurnSpeedManager {
             IMMEDIATE_ROTATION.remove();
         }
 
-        npc.setYRot(normalized);
-        npc.yBodyRot = normalized;
-        npc.yHeadRot = normalized;
-        npc.yRotO = normalized;
-        npc.yBodyRotO = normalized;
-        npc.yHeadRotO = normalized;
+        runInternalRotation(() -> {
+            npc.setYRot(normalized);
+            npc.yBodyRot = normalized;
+            npc.yHeadRot = normalized;
+            npc.yRotO = normalized;
+            npc.yBodyRotO = normalized;
+            npc.yHeadRotO = normalized;
+        });
         if (npc instanceof INpcTurnState state) {
             state.cnpc_immersiveboss$clearTurnState();
             state.cnpc_immersiveboss$initializeTurnState(normalized, normalized, normalized);
@@ -190,6 +227,8 @@ public final class NpcTurnSpeedManager {
 
     /** Idempotent per game tick; safe from both the entity mixin and Forge fallback. */
     public static void apply(EntityNPCInterface npc) {
+        // Scripted movement owns its heading; keep the configured limit for later AI movement.
+        if (NpcDashManager.applyFacing(npc) || NpcOrbitManager.applyFacing(npc)) return;
         if (npc == null || npc.level().isClientSide || npc.isRemoved()
             || !(npc instanceof INpcTurnState state)) {
             return;
@@ -232,9 +271,11 @@ public final class NpcTurnSpeedManager {
         float headYaw = approachDegrees(state.cnpc_immersiveboss$getLimitedHeadYaw(),
             targetHead, limit, turnDirection);
 
-        npc.setYRot(entityYaw);
-        npc.yBodyRot = bodyYaw;
-        npc.yHeadRot = headYaw;
+        runInternalRotation(() -> {
+            npc.setYRot(entityYaw);
+            npc.yBodyRot = bodyYaw;
+            npc.yHeadRot = headYaw;
+        });
         state.cnpc_immersiveboss$setLimitedYaws(entityYaw, bodyYaw, headYaw);
 
         if (requested && arrived(entityYaw, targetEntity)

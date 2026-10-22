@@ -23,8 +23,12 @@ import sweda.cnpc_immersiveboss.event.HitboxDamageListener;
 import sweda.cnpc_immersiveboss.event.ThrowAttackListener;
 import sweda.cnpc_immersiveboss.event.NpcUpdateListener;
 import sweda.cnpc_immersiveboss.event.ProjectileOBBListener;
+import sweda.cnpc_immersiveboss.entity.NpcOrbitManager;
+import sweda.cnpc_immersiveboss.entity.NpcDashManager;
 import sweda.cnpc_immersiveboss.network.NetworkHandler;
 import sweda.cnpc_immersiveboss.throwing.ThrowManager;
+import sweda.cnpc_immersiveboss.command.CinematicBarsCommand;
+import sweda.cnpc_immersiveboss.client.CinematicBarsClientEvents;
 
 // The value here should match an entry in the META-INF/mods.toml file
 @Mod(Cnpc_immersiveboss.MODID)
@@ -34,7 +38,7 @@ public class Cnpc_immersiveboss {
     public static final String MODID = "cnpc_immersiveboss";
     // Directly reference a slf4j logger
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public Cnpc_immersiveboss() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -71,10 +75,13 @@ public class Cnpc_immersiveboss {
         MinecraftForge.EVENT_BUS.register(ProjectileOBBListener.class);
         // Register tick-level entity-vs-entity OBB collision
         MinecraftForge.EVENT_BUS.register(EntityCollisionListener.class);
+        MinecraftForge.EVENT_BUS.register(NpcOrbitManager.class);
+        MinecraftForge.EVENT_BUS.register(NpcDashManager.class);
         // Register hitbox damage tracking — fires HitboxDamagedEvent on LivingHurtEvent
         MinecraftForge.EVENT_BUS.register(HitboxDamageListener.class);
         MinecraftForge.EVENT_BUS.register(ThrowAttackListener.class);
         MinecraftForge.EVENT_BUS.register(ThrowManager.class);
+        MinecraftForge.EVENT_BUS.register(CinematicBarsCommand.class);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
@@ -85,6 +92,7 @@ public class Cnpc_immersiveboss {
         // Register OBB debug wireframe renderer (shown with F3+B)
         MinecraftForge.EVENT_BUS.register(DebugOBBRenderer.class);
         MinecraftForge.EVENT_BUS.register(ThrowClientEvents.class);
+        MinecraftForge.EVENT_BUS.register(CinematicBarsClientEvents.class);
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent

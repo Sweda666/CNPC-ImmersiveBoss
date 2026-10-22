@@ -90,7 +90,7 @@ public abstract class MixinTaczEntityKineticBullet implements IHitboxDamageConte
                                                  Vec3 rayEnd, CallbackInfo ci) {
         Entity target = result.getEntity();
         if (target instanceof IOBBHolder holder) {
-            holder.cnpc_immersiveboss$setLastHitboxName(null);
+            holder.cnpc_immersiveboss$clearPendingHitboxName();
         }
         cnpc_immersiveboss$activeHitboxName = null;
         cnpc_immersiveboss$hasDamageEventResult = false;

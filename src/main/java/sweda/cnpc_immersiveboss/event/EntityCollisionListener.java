@@ -1,6 +1,5 @@
 package sweda.cnpc_immersiveboss.event;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +11,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import noppes.npcs.api.wrapper.WrapperNpcAPI;
 import noppes.npcs.constants.EnumScriptType;
 import noppes.npcs.entity.EntityNPCInterface;
-import org.slf4j.Logger;
 import sweda.cnpc_immersiveboss.api.HitboxCollideEvent;
 import sweda.cnpc_immersiveboss.api.IOBBHolder;
 import sweda.cnpc_immersiveboss.api.IPushResistance;
@@ -21,6 +19,7 @@ import sweda.cnpc_immersiveboss.hitbox.GeoHitboxDef;
 import sweda.cnpc_immersiveboss.hitbox.HitboxDamageManager;
 import sweda.cnpc_immersiveboss.hitbox.OBB;
 import sweda.cnpc_immersiveboss.hitbox.OBBPhysics;
+import sweda.cnpc_immersiveboss.throwing.ThrowManager;
 
 import java.util.*;
 
@@ -31,8 +30,6 @@ import java.util.*;
  */
 public class EntityCollisionListener {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static int tickCounter = 0;
     /** Track collide events per tick to avoid duplicate firings per entity pair.
      *  Uses two longs packed as a key instead of String concatenation. */
     private static final Set<Long> firedPairs = new HashSet<>();
@@ -52,8 +49,6 @@ public class EntityCollisionListener {
         }
         if (event.phase != TickEvent.Phase.END) return;
 
-        tickCounter++;
-        boolean logThisTick = (tickCounter % 100 == 0);
         firedPairs.clear();
 
         for (net.minecraft.server.level.ServerLevel level :
@@ -72,6 +67,10 @@ public class EntityCollisionListener {
                 if (obbsA.isEmpty()) continue;
 
                 Vec3 posA = npc.position();
+                // During a throw the victim is intentionally teleported onto the
+                // NPC.  Letting the physical hitbox resolver push that pair apart
+                // adds velocity to the NPC every tick and makes it drift.
+                boolean throwActiveA = ThrowManager.isActive(entity);
                 // Sensors participate in overlap events; only physical boxes apply push forces.
                 String[] boneNamesA = new String[obbsA.size()];
                 boolean[] physicalA = new boolean[obbsA.size()];
@@ -92,7 +91,6 @@ public class EntityCollisionListener {
                 List<Entity> nearby = level.getEntities(entity, broad,
                     e -> e != entity && !e.noPhysics && !e.isPassengerOfSameVehicle(entity));
 
-                int collisions = 0;
                 for (Entity other : nearby) {
                     if (other instanceof IOBBHolder holderB
                         && !holderB.cnpc_immersiveboss$getBoneOBBs().isEmpty()) {
@@ -117,13 +115,13 @@ public class EntityCollisionListener {
                             OBB obbA = worldObbsA.get(ia);
                             for (int ib = 0; ib < worldObbsB.size(); ib++) {
                                 if (OBBPhysics.intersects(obbA, worldObbsB.get(ib))) {
-                                    if (!pushed && physicalA[ia] && physicalB[ib]) {
+                                    if (!pushed && physicalA[ia] && physicalB[ib]
+                                        && !throwActiveA && !ThrowManager.isActive(other)) {
                                         pushMutual(entity, other, obbA);
                                         pushed = true;
                                     }
                                     HitboxDamageManager.onCollision(npc, boneNamesA[ia], other);
                                     fireCollideHook(npc, other, boneNamesA[ia], boneNamesB[ib]);
-                                    collisions++;
                                 }
                             }
                         }
@@ -132,21 +130,16 @@ public class EntityCollisionListener {
                         boolean pushed = false;
                         for (int ia = 0; ia < worldObbsA.size(); ia++) {
                             if (OBBPhysics.intersects(worldObbsA.get(ia), otherBB)) {
-                                if (!pushed && physicalA[ia]) {
+                                if (!pushed && physicalA[ia]
+                                    && !throwActiveA && !ThrowManager.isActive(other)) {
                                     pushMutual(entity, other, worldObbsA.get(ia));
                                     pushed = true;
                                 }
                                 HitboxDamageManager.onCollision(npc, boneNamesA[ia], other);
                                 fireCollideHook(npc, other, boneNamesA[ia], "AABB");
-                                collisions++;
                             }
                         }
                     }
-                }
-
-                if (logThisTick && collisions > 0) {
-                    LOGGER.info("[OBB-Collision] NPC {} {} OBBs, {} entity collisions",
-                        entity.getId(), worldObbsA.size(), collisions);
                 }
             }
         }

@@ -9,8 +9,8 @@ import sweda.cnpc_immersiveboss.network.NetworkHandler;
 import sweda.cnpc_immersiveboss.network.packet.SyncDamageParticlePacket;
 
 /**
- * Cleans up {@code lastHitboxName} after each damage event to prevent
- * stale values leaking into the next {@code hurt()} call.
+ * Syncs damage particles at the recorded hitbox. The last hitbox name stays
+ * available to scripts until another hit replaces it or a script clears it.
  * <p>
  * Hitbox detection (melee raycast) now runs in
  * {@code MixinEntityNPCInterface.cnpc_multihitbox$detectHitboxHead}
@@ -35,10 +35,6 @@ public class HitboxDamageListener {
                 new SyncDamageParticlePacket(entity.getId(), hitboxName));
         }
 
-        // Clear the last hitbox name after the damage flow completes.
-        // Melee detection ran in Mixin's HEAD of hurt(), projectile name
-        // was set by ProjectileOBBListener — both consumed by ModifyArg
-        // which injected the name into NpcEvent.DamagedEvent.hitboxName.
-        holder.cnpc_immersiveboss$setLastHitboxName(null);
+        holder.cnpc_immersiveboss$clearPendingHitboxName();
     }
 }

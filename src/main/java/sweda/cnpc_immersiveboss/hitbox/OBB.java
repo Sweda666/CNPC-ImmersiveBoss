@@ -7,6 +7,10 @@ import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /**
  * A strict oriented box in entity-relative coordinates.
  *
@@ -14,6 +18,10 @@ import software.bernie.geckolib.cache.object.GeoVertex;
  * axes orthogonal and retaining the raw Blockbench cube dimensions.
  */
 public final class OBB {
+
+    /** GeoCube geometry is immutable; avoid walking all quad vertices every capture. */
+    private static final Map<GeoCube, LocalBounds> LOCAL_BOUNDS_CACHE =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     public final Vec3 center;
     public final Vec3 halfExtents;
@@ -74,6 +82,8 @@ public final class OBB {
     }
 
     private static LocalBounds localBounds(GeoCube cube) {
+        LocalBounds cached = LOCAL_BOUNDS_CACHE.get(cube);
+        if (cached != null) return cached;
         double minX = Double.POSITIVE_INFINITY;
         double minY = Double.POSITIVE_INFINITY;
         double minZ = Double.POSITIVE_INFINITY;
@@ -95,10 +105,12 @@ public final class OBB {
         }
         if (!allFinite(minX, minY, minZ, maxX, maxY, maxZ)) return null;
 
-        return new LocalBounds(
+        LocalBounds result = new LocalBounds(
             new Vec3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5),
             new Vec3((maxX - minX) * 0.5, (maxY - minY) * 0.5, (maxZ - minZ) * 0.5)
         );
+        LOCAL_BOUNDS_CACHE.put(cube, result);
+        return result;
     }
 
     private static Vec3 transformDirection(Matrix4f matrix, float x, float y, float z) {

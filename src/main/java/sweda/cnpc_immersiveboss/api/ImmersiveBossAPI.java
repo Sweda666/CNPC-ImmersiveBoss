@@ -8,6 +8,8 @@ import noppes.npcs.api.entity.IEntity;
 import noppes.npcs.constants.EnumScriptType;
 import noppes.npcs.entity.EntityNPCInterface;
 import sweda.cnpc_immersiveboss.entity.NpcTurnSpeedManager;
+import sweda.cnpc_immersiveboss.entity.NpcOrbitManager;
+import sweda.cnpc_immersiveboss.entity.NpcDashManager;
 import sweda.cnpc_immersiveboss.hitbox.GeoHitboxDef;
 import sweda.cnpc_immersiveboss.hitbox.HitboxDamageManager;
 import sweda.cnpc_immersiveboss.hitbox.ServerHitboxData;
@@ -86,25 +88,112 @@ public final class ImmersiveBossAPI {
 
     /** Full script form with return-to-start toggle before struggle settings. */
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
-                                     String animation, int durationTicks, boolean returnToStart,
+                                     String animation, int durationTicks, Boolean returnToStart,
                                      String struggleMode, Integer difficulty,
-                                     ThrowCallback onEscape, ThrowCallback onFinish) {
+                                     Object onEscape, Object onFinish) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks, struggleMode,
             difficulty, returnToStart, onEscape, onFinish);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, Boolean returnToStart,
+                                     String struggleMode, Integer difficulty,
+                                     Object onEscape) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, returnToStart, onEscape,
+            (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, Boolean returnToStart,
+                                     Integer struggleMode, Integer difficulty,
+                                     Object onEscape, Object onFinish) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, returnToStart, onEscape, onFinish);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, Boolean returnToStart,
+                                     Integer struggleMode, Integer difficulty,
+                                     Object onEscape) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, returnToStart, onEscape,
+            (ThrowCallback) null);
+    }
+
+    /** Return-position form with all later options left at their defaults. */
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            returnToStart, (String) null, (Integer) null,
+            (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart, String struggleMode) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            returnToStart, struggleMode, null, (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart, String struggleMode,
+                                     Integer difficulty) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            returnToStart, struggleMode, difficulty,
+            (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    /** Primitive overload keeps Nashorn integer variables on the unambiguous path. */
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart, String struggleMode,
+                                     int difficulty) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            returnToStart, struggleMode, Integer.valueOf(difficulty),
+            (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    /** Numeric mode with return-position before the mode, for script symmetry. */
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart, int struggleMode) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, 5, returnToStart,
+            (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     boolean returnToStart, int struggleMode,
+                                     int difficulty) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, returnToStart,
+            (ThrowCallback) null, (ThrowCallback) null);
     }
 
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
                                      String animation, int durationTicks, String struggleMode,
                                      Integer difficulty) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
-            struggleMode, difficulty, null, null);
+            struggleMode, difficulty, (ThrowCallback) null, (ThrowCallback) null);
     }
 
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
                                      String animation, int durationTicks, String struggleMode,
-                                     Integer difficulty, ThrowCallback onEscape) {
+                                     int difficulty) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
-            struggleMode, difficulty, onEscape, null);
+            struggleMode, Integer.valueOf(difficulty), (ThrowCallback) null,
+            (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, String struggleMode,
+                                     Integer difficulty, Object onEscape) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, onEscape, (ThrowCallback) null);
     }
 
     /**
@@ -117,19 +206,37 @@ public final class ImmersiveBossAPI {
      */
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
                                      String animation, int durationTicks, String struggleMode,
-                                     Integer difficulty, ThrowCallback onEscape, ThrowCallback onFinish) {
+                                     Integer difficulty, Object onEscape, Object onFinish) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks, struggleMode,
             difficulty, false, onEscape, onFinish);
     }
 
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
                                      String animation, int durationTicks, String struggleMode,
-                                     Integer difficulty, boolean returnToStart,
-                                     ThrowCallback onEscape, ThrowCallback onFinish) {
+                                     Integer difficulty, Boolean returnToStart,
+                                     Object onEscape, Object onFinish) {
         EntityNPCInterface npc = getNpc(npcWrapper);
         Entity target = targetWrapper != null ? targetWrapper.getMCEntity() : null;
-        return npc != null && ThrowManager.start(npc, target, animation, durationTicks,
-            struggleMode, difficulty, returnToStart, onEscape, onFinish);
+        // Always delegate, including a null wrapper, so ThrowManager can report
+        // the concrete rejection reason instead of silently returning false.
+        return ThrowManager.start(npc, target, animation, durationTicks,
+            struggleMode, difficulty, Boolean.TRUE.equals(returnToStart), callback(onEscape), callback(onFinish));
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, String struggleMode,
+                                     Integer difficulty, boolean returnToStart) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, difficulty, returnToStart,
+            (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks,
+                                     String struggleMode, boolean returnToStart) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, 5, returnToStart,
+            (ThrowCallback) null, (ThrowCallback) null);
     }
 
     /** Numeric form: 0 none, 1 AD, 2 space, 3 shift. */
@@ -137,7 +244,7 @@ public final class ImmersiveBossAPI {
                                      String animation, int durationTicks, int struggleMode,
                                      int difficulty) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
-            struggleMode, difficulty, null, null);
+            struggleMode, difficulty, (ThrowCallback) null, (ThrowCallback) null);
     }
 
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
@@ -149,25 +256,67 @@ public final class ImmersiveBossAPI {
                                      String animation, int durationTicks, int struggleMode,
                                      int difficulty, boolean returnToStart) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks, struggleMode,
-            difficulty, returnToStart, null, null);
+            difficulty, returnToStart, (ThrowCallback) null, (ThrowCallback) null);
+    }
+
+    public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
+                                     String animation, int durationTicks, int struggleMode,
+                                     boolean returnToStart) {
+        return startThrow(npcWrapper, targetWrapper, animation, durationTicks,
+            struggleMode, 5, returnToStart,
+            (ThrowCallback) null, (ThrowCallback) null);
     }
 
     /** Numeric form with callbacks: 0 none, 1 AD, 2 space, 3 shift. */
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
-                                     String animation, int durationTicks, int struggleMode,
-                                     int difficulty, ThrowCallback onEscape, ThrowCallback onFinish) {
+                                     String animation, int durationTicks, Integer struggleMode,
+                                     Integer difficulty, Object onEscape, Object onFinish) {
         return startThrow(npcWrapper, targetWrapper, animation, durationTicks, struggleMode,
             difficulty, false, onEscape, onFinish);
     }
 
     public static boolean startThrow(ICustomNpc npcWrapper, IEntity targetWrapper,
-                                     String animation, int durationTicks, int struggleMode,
-                                     int difficulty, boolean returnToStart,
-                                     ThrowCallback onEscape, ThrowCallback onFinish) {
+                                     String animation, int durationTicks, Integer struggleMode,
+                                     Integer difficulty, Boolean returnToStart,
+                                     Object onEscape, Object onFinish) {
         EntityNPCInterface npc = getNpc(npcWrapper);
         Entity target = targetWrapper != null ? targetWrapper.getMCEntity() : null;
-        return npc != null && ThrowManager.start(npc, target, animation, durationTicks,
-            struggleMode, difficulty, returnToStart, onEscape, onFinish);
+        return ThrowManager.start(npc, target, animation, durationTicks,
+            struggleMode == null ? null : String.valueOf(struggleMode), difficulty,
+            Boolean.TRUE.equals(returnToStart), callback(onEscape), callback(onFinish));
+    }
+
+    private static ThrowCallback animationCallback(String animation) {
+        if (animation == null || animation.trim().isEmpty()) return null;
+        String name = animation.trim();
+        return (npc, player) -> ThrowManager.playAnimation(getNpc(npc), name);
+    }
+
+    /**
+     * Converts a script callback argument without forcing Nashorn to choose
+     * between the String and ThrowCallback overload families. A null value
+     * intentionally means that no callback is installed.
+     */
+    private static ThrowCallback callback(Object value) {
+        if (value == null) return null;
+        if (value instanceof ThrowCallback throwCallback) return throwCallback;
+        if (value instanceof String animation) return animationCallback(animation);
+        // Object parameters receive raw Nashorn functions when another argument
+        // (for example primitive difficulty) makes that overload more specific.
+        // Reflective adaptation keeps the API independent of the engine version.
+        String type = value.getClass().getName();
+        if (type.equals("org.openjdk.nashorn.api.scripting.ScriptObjectMirror")
+            || type.equals("jdk.nashorn.api.scripting.ScriptObjectMirror")) {
+            try {
+                if (Boolean.TRUE.equals(value.getClass().getMethod("isFunction").invoke(value))) {
+                    return (ThrowCallback) value.getClass().getMethod("to", Class.class)
+                        .invoke(value, ThrowCallback.class);
+                }
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalArgumentException("Unable to adapt throw callback", exception);
+            }
+        }
+        throw new IllegalArgumentException("Callback must be a function, animation name, or null");
     }
 
     /** Stops the active throw for a target player and restores its state. */
@@ -211,8 +360,11 @@ public final class ImmersiveBossAPI {
         if (!(entity instanceof EntityNPCInterface npc)) return false;
 
         // Record which hitbox was struck
-        if (entity instanceof IOBBHolder holder) {
+        if (hitboxName != null && entity instanceof IOBBHolder holder) {
             holder.cnpc_immersiveboss$setLastHitboxName(hitboxName);
+            // This API dispatches its own event and changes health directly;
+            // it does not prepare an attribution for a later vanilla hurt().
+            holder.cnpc_immersiveboss$clearPendingHitboxName();
         }
 
         // Fire the hitbox-aware damage event
@@ -231,6 +383,7 @@ public final class ImmersiveBossAPI {
 
     /**
      * Convenience: gets the last hitbox name struck on this NPC.
+     * The name persists until a new hitbox is recorded or explicitly cleared.
      * Returns null if no hitbox damage has been recorded.
      */
     public static String getLastHitboxName(ICustomNpc wrapper) {
@@ -243,8 +396,8 @@ public final class ImmersiveBossAPI {
     }
 
     /**
-     * Clears the recorded hitbox name. Call this in damaged() after reading hitboxName
-     * to prevent stale values from persisting to the next damage event.
+     * Explicitly clears the recorded hitbox name. Damage processing does not
+     * automatically clear it; scripts may call this when they want to reset it.
      */
     public static void clearLastHitboxName(ICustomNpc wrapper) {
         if (wrapper == null) return;
@@ -467,6 +620,124 @@ public final class ImmersiveBossAPI {
     /** Immediately aligns entity, body, and head yaw, bypassing the active limit. */
     public static void setRotationImmediate(ICustomNpc wrapper, float rotation) {
         NpcTurnSpeedManager.setRotationImmediate(wrapper, rotation);
+    }
+
+    /**
+     * Starts circular movement around a target. All options after the NPC are
+     * optional and may be null: duration in seconds, walking-speed multiplier,
+     * maximum distance, minimum distance, target IEntity, and manual animation
+     * name. The two distances are normalized if supplied in reverse order.
+     */
+    public static boolean startOrbit(ICustomNpc wrapper, Object durationSeconds,
+                                     Object speedMultiplier, Object maxDistance,
+                                     Object minDistance, Object target,
+                                     Object animation) {
+        return NpcOrbitManager.start(wrapper, durationSeconds, speedMultiplier,
+            maxDistance, minDistance, target, animation);
+    }
+
+    /** Compatibility overload: a single distance creates a fixed-radius orbit. */
+    public static boolean startOrbit(ICustomNpc wrapper, Object durationSeconds,
+                                     Object speedMultiplier, Object distance,
+                                     Object target, Object animation) {
+        return startOrbit(wrapper, durationSeconds, speedMultiplier,
+            distance, distance, target, animation);
+    }
+
+    public static boolean startOrbit(ICustomNpc wrapper) {
+        return startOrbit(wrapper, null, null, null, null, null);
+    }
+
+    public static boolean startOrbit(ICustomNpc wrapper, Object durationSeconds) {
+        return startOrbit(wrapper, durationSeconds, null, null, null, null);
+    }
+
+    public static boolean startOrbit(ICustomNpc wrapper, Object durationSeconds,
+                                     Object speedMultiplier) {
+        return startOrbit(wrapper, durationSeconds, speedMultiplier,
+            null, null, null, null);
+    }
+
+    public static boolean stopOrbit(ICustomNpc wrapper) {
+        return NpcOrbitManager.stop(wrapper);
+    }
+
+    public static boolean isOrbiting(ICustomNpc wrapper) {
+        return NpcOrbitManager.isOrbiting(wrapper);
+    }
+
+    /**
+     * Starts a timed dash. Target may be an IEntity, IPos, native Entity, or
+     * null (current facing). Optional values are threeDimensional, curve, and
+     * animation, in that order.
+     */
+    public static boolean startDash(ICustomNpc wrapper, Object target, Object duration,
+                                    Object speed, Object threeDimensional,
+                                    Object curve, Object animation) {
+        return NpcDashManager.start(wrapper, target, duration, speed,
+            threeDimensional, curve, animation);
+    }
+
+    public static boolean startDash(ICustomNpc wrapper, Object target, Object duration,
+                                    Object speed) {
+        return startDash(wrapper, target, duration, speed, false, null, null);
+    }
+
+    /** Fourth option is either the curve name or the three-dimensional flag. */
+    public static boolean startDash(ICustomNpc wrapper, Object target, Object duration,
+                                    Object speed, Object option) {
+        if (option instanceof Boolean || option instanceof Number) {
+            return startDash(wrapper, target, duration, speed, option, null, null);
+        }
+        return startDash(wrapper, target, duration, speed, false, option, null);
+    }
+
+    /** Supports (curve, animation) or (threeDimensional, curve). */
+    public static boolean startDash(ICustomNpc wrapper, Object target, Object duration,
+                                    Object speed, Object first, Object second) {
+        if (first == null && second != null
+            || first instanceof Boolean || first instanceof Number) {
+            return startDash(wrapper, target, duration, speed, first, second, null);
+        }
+        return startDash(wrapper, target, duration, speed, false, first, second);
+    }
+
+    public static boolean startDashTo(ICustomNpc wrapper, Object target, Object duration,
+                                      Object threeDimensional, Object curve,
+                                      Object animation) {
+        return NpcDashManager.startTo(wrapper, target, duration,
+            threeDimensional, curve, animation);
+    }
+
+    public static boolean startDashTo(ICustomNpc wrapper, Object target, Object duration) {
+        return startDashTo(wrapper, target, duration, false, null, null);
+    }
+
+    /** Third option is either the curve name or the three-dimensional flag. */
+    public static boolean startDashTo(ICustomNpc wrapper, Object target, Object duration,
+                                      Object option) {
+        if (option instanceof Boolean || option instanceof Number) {
+            return startDashTo(wrapper, target, duration, option, null, null);
+        }
+        return startDashTo(wrapper, target, duration, false, option, null);
+    }
+
+    /** Supports (curve, animation) or (threeDimensional, curve). */
+    public static boolean startDashTo(ICustomNpc wrapper, Object target, Object duration,
+                                      Object first, Object second) {
+        if (first == null && second != null
+            || first instanceof Boolean || first instanceof Number) {
+            return startDashTo(wrapper, target, duration, first, second, null);
+        }
+        return startDashTo(wrapper, target, duration, false, first, second);
+    }
+
+    public static boolean stopDash(ICustomNpc wrapper) {
+        return NpcDashManager.stop(wrapper);
+    }
+
+    public static boolean isDashing(ICustomNpc wrapper) {
+        return NpcDashManager.isDashing(wrapper);
     }
 
     private static String[] getHitboxNames(ICustomNpc wrapper, HitboxFilter filter) {

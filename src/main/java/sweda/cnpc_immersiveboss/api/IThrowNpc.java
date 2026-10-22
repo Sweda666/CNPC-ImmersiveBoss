@@ -10,38 +10,67 @@ public interface IThrowNpc {
     boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode, int difficulty);
     boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode, int difficulty,
                        boolean returnToStart);
+    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart);
+    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
+                       String struggleMode);
+    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
+                       String struggleMode, Integer difficulty);
+    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
+                       String struggleMode, int difficulty);
+    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
+                       int struggleMode);
     boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
                        int struggleMode, int difficulty);
     /** Nashorn arithmetic expressions are represented as doubles. */
     boolean startThrow(IEntity target, String animation, double durationTicks, boolean returnToStart,
                        int struggleMode, int difficulty);
     boolean startThrow(IEntity target, String animation, Double durationTicks, Boolean returnToStart,
-                       Integer struggleMode, Integer difficulty, ThrowCallback onEscape,
-                       ThrowCallback onFinish);
-    boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode,
-                       int difficulty, ThrowCallback onEscape);
-    boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode,
-                       int difficulty, ThrowCallback onEscape, ThrowCallback onFinish);
-    boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode,
-                       int difficulty, boolean returnToStart, ThrowCallback onEscape,
-                       ThrowCallback onFinish);
+                       Integer struggleMode, Integer difficulty, Object onEscape,
+                       Object onFinish);
+    boolean startThrow(IEntity target, String animation, int durationTicks, Integer struggleMode,
+                       Integer difficulty, Object onEscape);
+    boolean startThrow(IEntity target, String animation, int durationTicks, Integer struggleMode,
+                       Integer difficulty, Object onEscape, Object onFinish);
+
+    boolean startThrow(IEntity target, String animation, int durationTicks, Integer struggleMode,
+                       Integer difficulty, Boolean returnToStart, Object onEscape,
+                       Object onFinish);
+    boolean startThrow(IEntity target, String animation, int durationTicks, Boolean returnToStart,
+                       String struggleMode, Integer difficulty, Object onEscape,
+                       Object onFinish);
+
+    boolean startThrow(IEntity target, String animation, int durationTicks, Boolean returnToStart,
+                       String struggleMode, Integer difficulty, Object onEscape);
+
+    boolean startThrow(IEntity target, String animation, int durationTicks, Boolean returnToStart,
+                       Integer struggleMode, Integer difficulty, Object onEscape,
+                       Object onFinish);
+
+    boolean startThrow(IEntity target, String animation, int durationTicks, Boolean returnToStart,
+                       Integer struggleMode, Integer difficulty, Object onEscape);
 
     boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode);
 
     boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
                        Integer difficulty);
+    boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
+                       int difficulty);
 
     boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
-                       Integer difficulty, ThrowCallback onEscape);
+                       Integer difficulty, Object onEscape);
 
     boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
-                       Integer difficulty, ThrowCallback onEscape, ThrowCallback onFinish);
+                       Integer difficulty, Object onEscape, Object onFinish);
+
     boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
-                       Integer difficulty, boolean returnToStart, ThrowCallback onEscape,
-                       ThrowCallback onFinish);
-    boolean startThrow(IEntity target, String animation, int durationTicks, boolean returnToStart,
-                       int struggleMode, Integer difficulty, ThrowCallback onEscape,
-                       ThrowCallback onFinish);
+                       Integer difficulty, Boolean returnToStart, Object onEscape,
+                       Object onFinish);
+    boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
+                       Integer difficulty, boolean returnToStart);
+    boolean startThrow(IEntity target, String animation, int durationTicks, String struggleMode,
+                       boolean returnToStart);
+    boolean startThrow(IEntity target, String animation, int durationTicks, int struggleMode,
+                       boolean returnToStart);
 
     /** Stops the throw currently controlled by the supplied player. */
     boolean stopThrow(IEntity target);

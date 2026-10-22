@@ -16,7 +16,8 @@ public abstract class MixinMoveControl {
             target = "Lnet/minecraft/world/entity/Mob;setYRot(F)V"))
     private void cnpc_immersiveboss$limitNavigationYaw(Mob movingMob, float targetYaw) {
         if (movingMob instanceof EntityNPCInterface npc) {
-            movingMob.setYRot(NpcTurnSpeedManager.limitNavigationYaw(npc, targetYaw));
+            float limitedYaw = NpcTurnSpeedManager.limitNavigationYaw(npc, targetYaw);
+            NpcTurnSpeedManager.runInternalRotation(() -> movingMob.setYRot(limitedYaw));
         } else {
             movingMob.setYRot(targetYaw);
         }

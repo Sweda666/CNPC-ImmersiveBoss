@@ -9,6 +9,7 @@ import sweda.cnpc_immersiveboss.network.packet.SyncOBBPacket;
 import sweda.cnpc_immersiveboss.network.packet.SyncThrowPacket;
 import sweda.cnpc_immersiveboss.network.packet.StruggleInputPacket;
 import sweda.cnpc_immersiveboss.network.packet.SyncStruggleProgressPacket;
+import sweda.cnpc_immersiveboss.network.packet.SyncCinematicBarsPacket;
 
 public class NetworkHandler {
 
@@ -59,6 +60,12 @@ public class NetworkHandler {
                 .decoder(SyncStruggleProgressPacket::decode)
                 .consumerMainThread(SyncStruggleProgressPacket::handle)
                 .add();
+
+        INSTANCE.messageBuilder(SyncCinematicBarsPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncCinematicBarsPacket::encode)
+                .decoder(SyncCinematicBarsPacket::decode)
+                .consumerMainThread(SyncCinematicBarsPacket::handle)
+                .add();
     }
 
     public static void sendToPlayer(net.minecraft.server.level.ServerPlayer player, SyncCustomBossBarPacket packet) {
@@ -66,6 +73,10 @@ public class NetworkHandler {
     }
 
     public static void sendToPlayer(net.minecraft.server.level.ServerPlayer player, SyncThrowPacket packet) {
+        INSTANCE.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+    }
+
+    public static void sendToPlayer(net.minecraft.server.level.ServerPlayer player, SyncCinematicBarsPacket packet) {
         INSTANCE.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
 

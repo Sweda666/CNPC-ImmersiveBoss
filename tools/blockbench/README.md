@@ -81,7 +81,9 @@ Camera 组件仅用于 Blockbench 编辑器预览，不会作为 GeckoLib 几何
 
 ### 预览正版玩家皮肤
 
-插件默认使用正版玩家名 `Sweda`：创建投技玩家模型后会自动尝试加载该皮肤，皮肤设置对话框也会预填 `Sweda`。请在插件详情页的 Settings 中使用“Set Official Minecraft Player Skin”改用其他 Minecraft Java 玩家名。插件会依次访问 Mojang 的用户档案、会话纹理资料和官方 `textures.minecraft.net` 图片，并将皮肤直接覆盖到 `victim_root` 的视口模型上。覆盖使用临时 Three.js 网格和原版 64x64 UV，不会创建 Blockbench `Texture` 资源、改写任何 cube 的 `faces.texture`，也不会影响工程中的其他模型；切换工程或卸载插件时会自动恢复原材质。该皮肤只保存在 Blockbench 工程中用于预览；游戏内仍会在投技开始时按实际目标玩家替换材质。
+插件默认使用正版玩家名 `Sweda`：创建投技玩家模型后会自动尝试加载该皮肤，皮肤设置对话框也会预填 `Sweda`。请在插件详情页的 Settings 中使用“Set Official Minecraft Player Skin”改用其他 Minecraft Java 玩家名。插件会依次访问 Mojang 的用户档案、会话纹理资料和官方 `textures.minecraft.net` 图片，并将皮肤覆盖到 `victim_root` 中的身体和第二层皮肤方块。覆盖使用临时 Three.js 网格和原版 64x64 UV，不会创建 Blockbench `Texture` 资源、改写任何 cube 的 `faces.texture`；切换工程或卸载插件时会自动恢复原材质。该皮肤只保存在 Blockbench 工程中用于预览；游戏内仍会在投技开始时按实际目标玩家替换材质。
+
+在 `victim_root`、身体骨骼或手持物品组中额外添加的装饰、道具等方块，会在主视口和摄像机动画预览中保留各自的纹理及 UV，不再被玩家皮肤覆盖。皮肤方块使用插件生成的 `victim_*_cube` / `victim_*_layer_cube` 身体部件名称；旧版与身体骨骼同名且符合对应皮肤 UV、膨胀量的方块也会被识别。额外方块请使用不同的名称，避免与这些身体部件重名。
 
 如果将摄像机骨骼移到其他骨骼，插件和游戏仍会按名称全局解析，不要求必须位于 `victim_head` 内。旧模型缺少第二或第三人称摄像机时，游戏会根据 `camera_root` 的位置和朝向计算默认视角。
 

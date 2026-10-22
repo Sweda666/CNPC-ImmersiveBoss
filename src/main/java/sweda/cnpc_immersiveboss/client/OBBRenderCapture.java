@@ -64,6 +64,11 @@ public final class OBBRenderCapture {
         }
     }
 
+    public static boolean isActive(EntityCustomModel animatable) {
+        Capture capture = ACTIVE.get();
+        return capture != null && capture.animatable == animatable;
+    }
+
     public static Map<String, OBB> finish(EntityCustomModel animatable) {
         Capture capture = ACTIVE.get();
         ACTIVE.remove();

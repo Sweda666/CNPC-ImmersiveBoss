@@ -4,10 +4,12 @@ import com.goodbird.cnpcgeckoaddon.client.renderer.RenderCustomModel;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -29,6 +31,54 @@ import java.util.Optional;
 
 @Mixin(value = RenderCustomModel.class, remap = false)
 public abstract class MixinRenderCustomModel {
+    @Unique
+    private static final ThreadLocal<EntityCustomModel>
+            cnpc_immersiveboss$rotationModel = new ThreadLocal<>();
+
+    @Unique
+    private static final ThreadLocal<Float>
+            cnpc_immersiveboss$rotationPartialTick = new ThreadLocal<>();
+
+    @Inject(method = "applyRotations(Lcom/goodbird/cnpcgeckoaddon/entity/EntityCustomModel;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V",
+            at = @At("HEAD"), remap = false, require = 0)
+    private void cnpc_immersiveboss$captureRotationModel(
+            EntityCustomModel animatable, com.mojang.blaze3d.vertex.PoseStack poseStack,
+            float ageInTicks, float rotationYaw, float partialTick, CallbackInfo ci) {
+        cnpc_immersiveboss$rotationModel.set(animatable);
+        cnpc_immersiveboss$rotationPartialTick.set(partialTick);
+    }
+
+    @Inject(method = "applyRotations(Lcom/goodbird/cnpcgeckoaddon/entity/EntityCustomModel;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V",
+            at = @At("RETURN"), remap = false, require = 0)
+    private void cnpc_immersiveboss$clearRotationModel(
+            EntityCustomModel animatable, com.mojang.blaze3d.vertex.PoseStack poseStack,
+            float ageInTicks, float rotationYaw, float partialTick, CallbackInfo ci) {
+        cnpc_immersiveboss$rotationModel.remove();
+        cnpc_immersiveboss$rotationPartialTick.remove();
+    }
+
+    /** Uses the NPC owner's interpolated body yaw for the temporary Gecko model entity. */
+    @ModifyArg(
+            method = "applyRotations(Lcom/goodbird/cnpcgeckoaddon/entity/EntityCustomModel;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V",
+            at = @At(value = "INVOKE",
+                target = "Lcom/mojang/math/Axis;m_252977_(F)Lorg/joml/Quaternionf;",
+                ordinal = 0),
+            index = 0, remap = false, require = 0)
+    private float cnpc_immersiveboss$useOwnerBodyYaw(float original) {
+        EntityCustomModel animatable = cnpc_immersiveboss$rotationModel.get();
+        if (animatable != null && animatable.owner != null
+                && animatable.getPose() != net.minecraft.world.entity.Pose.SLEEPING) {
+            Float capturedPartialTick = cnpc_immersiveboss$rotationPartialTick.get();
+            float bodyYaw = Mth.rotLerp(capturedPartialTick != null ? capturedPartialTick : 1.0F,
+                animatable.owner.yBodyRotO, animatable.owner.yBodyRot);
+            return 180.0F - bodyYaw;
+        }
+        return original;
+    }
+
     @Inject(method = "defaultRender", at = @At("HEAD"), remap = false, require = 0)
     private void cnpc_multihitbox$hideHitboxBones(
             com.mojang.blaze3d.vertex.PoseStack poseStack, EntityCustomModel animatable,
@@ -39,6 +89,15 @@ public abstract class MixinRenderCustomModel {
         OBBRenderCapture.discard();
         ThrowClientState.beginModelRender(animatable,
             new org.joml.Matrix4f(poseStack.last().pose()));
+
+        // The server deliberately drops animated OBBs as soon as an NPC dies
+        // or enters its death animation.  Do not recreate and upload them from
+        // the still-rendered death pose, otherwise the server clears them every
+        // tick and the client immediately writes them back again.
+        if (cnpc_multihitbox$isDead(animatable)) {
+            cnpc_multihitbox$clearObbs(animatable);
+            return;
+        }
 
         if (animatable.modelResLoc == null) return;
 
@@ -82,7 +141,9 @@ public abstract class MixinRenderCustomModel {
             bone.ifPresent(value -> value.setHidden(!def.render));
         }
 
-        if (animatable.owner != null) {
+        if (animatable.owner != null
+            && ClientHitboxData.shouldCaptureObbs(
+                animatable.owner.getId(), animatable.owner.level().getGameTime())) {
             OBBRenderCapture.begin(animatable, poseStack.last().pose(), hitboxDefs);
         }
     }
@@ -99,6 +160,16 @@ public abstract class MixinRenderCustomModel {
 
         if (animatable.owner == null || animatable.modelResLoc == null) return;
 
+        // A capture is intentionally performed once per game tick.  Later
+        // render passes in the same tick keep the already captured OBB map;
+        // calling finish() here would otherwise clear it and sync an empty map.
+        if (!OBBRenderCapture.isActive(animatable)) return;
+
+        if (cnpc_multihitbox$isDead(animatable)) {
+            cnpc_multihitbox$clearObbs(animatable);
+            return;
+        }
+
         int npcId = animatable.owner.getId();
         Map<String, OBB> boneObbs = OBBRenderCapture.finish(animatable);
 
@@ -110,7 +181,10 @@ public abstract class MixinRenderCustomModel {
             holder.cnpc_immersiveboss$setBoneOBBs(boneObbs);
         }
         ClientHitboxData.markObbsActive(npcId);
-        NetworkHandler.sendToServer(new SyncOBBPacket(npcId, boneObbs));
+        long gameTime = animatable.owner.level().getGameTime();
+        if (ClientHitboxData.shouldSyncObbs(npcId, gameTime)) {
+            NetworkHandler.sendToServer(new SyncOBBPacket(npcId, boneObbs));
+        }
     }
 
     @Unique
@@ -123,5 +197,11 @@ public abstract class MixinRenderCustomModel {
         if (ClientHitboxData.shouldSyncEmptyObbs(npcId)) {
             NetworkHandler.sendToServer(new SyncOBBPacket(npcId, Map.of()));
         }
+    }
+
+    @Unique
+    private static boolean cnpc_multihitbox$isDead(EntityCustomModel animatable) {
+        return animatable.owner != null
+            && (animatable.owner.isDeadOrDying() || animatable.owner.isRemoved());
     }
 }

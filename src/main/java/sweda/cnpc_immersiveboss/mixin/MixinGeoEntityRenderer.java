@@ -55,6 +55,7 @@ public abstract class MixinGeoEntityRenderer {
         if (isReRender) return;
         if (!((Object) this instanceof RenderCustomModel)) return;
         if (!(animatable instanceof EntityCustomModel customModel)) return;
+        if (!OBBRenderCapture.isActive(customModel)) return;
         Matrix4f matrix = new Matrix4f(poseStack.last().pose());
         OBBRenderCapture.captureBone(customModel, bone, matrix);
     }

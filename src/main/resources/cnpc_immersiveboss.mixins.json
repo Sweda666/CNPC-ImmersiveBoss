@@ -9,6 +9,8 @@
     "MixinDataDisplay",
     "MixinDataAI",
     "MixinEntity",
+    "MixinLivingEntity",
+    "MixinMob",
     "MixinEntityNPCInterface",
     "MixinEventHooks",
     "MixinMoveControl",
@@ -31,6 +33,9 @@
     "compat.MixinTaczEntityKineticBullet"
   ],
   "client": [
+    "client.MixinLevelRenderer",
+    "client.MixinScreenCinematicBars",
+    "client.MixinRenderNPCInterface",
     "MixinGuiNpcDisplay",
     "MixinSubGuiNpcMovement",
     "MixinSubGuiNpcResistanceProperties",
@@ -44,6 +49,7 @@
     "compat.MixinBetterCombatTargetFinder",
     "compat.MixinEpicFightCameraAPI",
     "compat.MixinEpicFightFirstPersonRenderer",
+    "compat.MixinTaczFirstPersonRender",
     "GeoBoneAccessor",
     "CameraInvoker"
   ],

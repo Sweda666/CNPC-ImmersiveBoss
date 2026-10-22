@@ -177,12 +177,14 @@ dependencies {
     // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
     implementation fg.deobf("libs:geckolib-forge-1.20.1-4.8.4:0")
     implementation fg.deobf("libs:CustomNPCs-1.20.1-GBPort-Unofficial-1.20.1.20260711:0")
-    implementation fg.deobf("libs:CNPC-Gecko-Addon-CE-1.20.1-1.2.2:0")
+    implementation fg.deobf("libs:CNPC-Gecko-Addon-CE-1.20.1-1.2.5:0")
     // Optional TACZ integration: compile against its public classes without
-    // bundling it or requiring it at runtime. Enable in dev with -PtaczDevRuntime.
+    // bundling it into the mod. When the staging jar is present, runClient
+    // loads it automatically; -PwithoutOptionalMods still disables it.
     compileOnly fg.deobf("curse.maven:timeless-and-classics-zero-1028108:8055552-sources-8055584")
-    if (optionalModsEnabled && project.hasProperty("taczDevRuntime")) {
-        if (file("待兼容模组/tacz-1.20.1-1.1.8-hotfix.jar").exists()) {
+    def taczJar = file("待兼容模组/tacz-1.20.1-1.1.8-hotfix.jar")
+    if (optionalModsEnabled && (taczJar.exists() || project.hasProperty("taczDevRuntime"))) {
+        if (taczJar.exists()) {
             runtimeOnly fg.deobf("optional:tacz-1.20.1-1.1.8-hotfix:0")
         } else {
             runtimeOnly fg.deobf("curse.maven:timeless-and-classics-zero-1028108:8055552-sources-8055584")

@@ -9,7 +9,7 @@
 | Java | `17` |
 | GeckoLib | `4.8.4` |
 | CustomNPCs | Goodbird 1.20.1 非官方移植版 |
-| CNPC Gecko Addon | 推荐 CE `1.2.2` |
+| CNPC Gecko Addon | 当前构建使用 CE `1.2.5` |
 
 GeckoLib、CustomNPCs、CNPC Gecko Addon 和 CNPC-ImmersiveBoss 都是必要组件。TaCZ 与 CNPC MoreRenderSuppot 仅为可选兼容项。
 

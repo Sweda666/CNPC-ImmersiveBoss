@@ -4,11 +4,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import noppes.npcs.entity.EntityNPCInterface;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sweda.cnpc_immersiveboss.api.IPushResistance;
+import sweda.cnpc_immersiveboss.entity.NpcTurnSpeedManager;
 
 /**
  * Entity-level mixin — NO AABB manipulation.
@@ -17,6 +19,36 @@ import sweda.cnpc_immersiveboss.api.IPushResistance;
  */
 @Mixin(Entity.class)
 public abstract class MixinEntity {
+
+    @Unique
+    private boolean cnpc_immersiveboss$restoreLimitedYaw;
+
+    @Unique
+    private float cnpc_immersiveboss$yawBeforeLimitedSet;
+
+    /** Captures direct entity yaw writes, including idle/non-combat NPC logic. */
+    @Inject(method = "setYRot", at = @At("HEAD"))
+    private void cnpc_immersiveboss$deferNpcYaw(float yaw, CallbackInfo ci) {
+        if (!((Object) this instanceof EntityNPCInterface npc)
+            || NpcTurnSpeedManager.isInternalRotation()
+            || !NpcTurnSpeedManager.shouldDeferRotation(npc, yaw)) {
+            cnpc_immersiveboss$restoreLimitedYaw = false;
+            return;
+        }
+
+        cnpc_immersiveboss$yawBeforeLimitedSet = npc.getYRot();
+        cnpc_immersiveboss$restoreLimitedYaw = true;
+    }
+
+    @Inject(method = "setYRot", at = @At("RETURN"))
+    private void cnpc_immersiveboss$restoreNpcYaw(float yaw, CallbackInfo ci) {
+        if (!cnpc_immersiveboss$restoreLimitedYaw) return;
+        cnpc_immersiveboss$restoreLimitedYaw = false;
+
+        EntityNPCInterface npc = (EntityNPCInterface) (Object) this;
+        float previousYaw = cnpc_immersiveboss$yawBeforeLimitedSet;
+        NpcTurnSpeedManager.runInternalRotation(() -> npc.setYRot(previousYaw));
+    }
 
     @Inject(method = "refreshDimensions", at = @At("TAIL"))
     private void cnpc_multihitbox$onRefreshDimensions(CallbackInfo ci) {

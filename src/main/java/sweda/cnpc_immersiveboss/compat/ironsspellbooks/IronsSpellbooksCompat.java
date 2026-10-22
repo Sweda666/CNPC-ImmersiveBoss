@@ -15,6 +15,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import sweda.cnpc_immersiveboss.api.IOBBHolder;
+import sweda.cnpc_immersiveboss.api.IHitboxDamageContext;
 import sweda.cnpc_immersiveboss.compat.ObbCompat;
 import sweda.cnpc_immersiveboss.compat.ObbCompat.RayHit;
 
@@ -129,6 +130,7 @@ public final class IronsSpellbooksCompat {
 
         net.minecraftforge.entity.PartEntity<?>[] parts = cone.getParts();
         if (parts == null || parts.length == 0) return new LinkedHashSet<>(merged.values());
+
         Vec3 reference = cone.position();
         for (Entity candidate : level.getAllEntities()) {
             if (!(candidate instanceof LivingEntity) || !isValidTarget(cone, candidate)
@@ -288,10 +290,20 @@ public final class IronsSpellbooksCompat {
 
     public static void attributeSpellDamage(Entity target, DamageSource source) {
         if (!(target instanceof IOBBHolder holder)
-            || holder.cnpc_immersiveboss$getLastHitboxName() != null
             || !ObbCompat.hasAnimatedObbs(target)) return;
 
         Entity direct = source.getDirectEntity();
+        // AbstractConeProjectile already supplies the exact OBB hit through its
+        // IHitboxDamageContext while calling DamageSources.applyDamage. Avoid a
+        // second swept-ray test on the same hit.
+        if (direct instanceof IHitboxDamageContext context
+            && context.cnpc_immersiveboss$getActiveHitboxName() != null) {
+            holder.cnpc_immersiveboss$setLastHitboxName(context.cnpc_immersiveboss$getActiveHitboxName());
+            return;
+        }
+        // Preserve a precise attribution prepared for this hit, not a retained
+        // name from an earlier hit. New spell hits must still be detected.
+        if (holder.cnpc_immersiveboss$hasPendingHitboxName()) return;
         if (direct instanceof Projectile projectile) {
             RayHit sweptHit = ObbCompat.findRayIntersection(target,
                 new Vec3(projectile.xo, projectile.yo, projectile.zo),
@@ -305,7 +317,8 @@ public final class IronsSpellbooksCompat {
         Vec3 reference = direct != null ? direct.position()
             : source.getEntity() != null ? source.getEntity().position()
             : target.position();
-        holder.cnpc_immersiveboss$setLastHitboxName(ObbCompat.findNearest(target, reference));
+        String hitbox = ObbCompat.findNearest(target, reference);
+        if (hitbox != null) holder.cnpc_immersiveboss$setLastHitboxName(hitbox);
     }
 
     private static boolean isValidTarget(Projectile projectile, Entity target) {

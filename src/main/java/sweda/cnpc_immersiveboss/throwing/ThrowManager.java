@@ -48,22 +48,39 @@ public final class ThrowManager {
     public static boolean start(EntityNPCInterface npc, Entity target, String animation,
                                 int durationTicks, String struggleMode, Integer difficulty,
                                 boolean returnToStart, ThrowCallback onEscape, ThrowCallback onFinish) {
-        if (npc == null || !(target instanceof ServerPlayer player)
-            || animation == null || animation.trim().isEmpty()
-            || durationTicks <= 0 || npc.level().isClientSide
-            || target.level() != npc.level() || !npc.isAlive() || !target.isAlive()
-            || player.isDeadOrDying() || player.getHealth() <= 0.0F) {
-            return false;
+        if (npc == null) return reject("npc is null");
+        if (!(target instanceof ServerPlayer player)) {
+            return reject("target is not a server player: " + typeName(target));
+        }
+        if (animation == null || animation.trim().isEmpty()) {
+            return reject("animation is empty");
+        }
+        if (durationTicks <= 0) return reject("durationTicks must be positive");
+        if (npc.level().isClientSide) return reject("called on the client");
+        if (target.level() != npc.level()) return reject("npc and target are in different dimensions");
+        if (!npc.isAlive() || !target.isAlive() || player.isDeadOrDying()
+            || player.getHealth() <= 0.0F) {
+            return reject("npc or target is dead");
         }
 
         EntityCustomModel model = customModel(npc);
-        if (model == null) return false;
+        if (model == null) {
+            return reject("npc has no Gecko EntityCustomModel; configure a Gecko model first");
+        }
+        if (model.owner == null) model.owner = npc;
 
-        StruggleProgress struggle = new StruggleProgress(StruggleMode.parse(struggleMode),
-            difficulty == null ? StruggleProgress.DEFAULT_DIFFICULTY : difficulty);
+        final StruggleProgress struggle;
+        try {
+            struggle = new StruggleProgress(StruggleMode.parse(struggleMode),
+                difficulty == null ? StruggleProgress.DEFAULT_DIFFICULTY : difficulty);
+        } catch (IllegalArgumentException exception) {
+            return reject(exception.getMessage());
+        }
         // One Gecko model can only animate one victim at a time.
         for (ThrowState active : ACTIVE.values()) {
-            if (active.npc == npc && active.target != player) return false;
+            if (active.npc == npc && active.target != player) {
+                return reject("this NPC is already throwing another player");
+            }
         }
 
         stop(player.getId());
@@ -71,7 +88,8 @@ public final class ThrowManager {
         ThrowState state = new ThrowState(
             ++nextSequence, npc, player, animation.trim(), durationTicks,
             player.position(), player.getDeltaMovement(), player.isNoGravity(),
-            player.getYRot(), player.getXRot(), struggle, returnToStart, onEscape, onFinish);
+            player.noPhysics, player.getYRot(), player.getXRot(), struggle,
+            returnToStart, onEscape, onFinish);
         ACTIVE.put(player.getId(), state);
 
         // Reuse the addon's existing animation sync path so every client sees
@@ -82,6 +100,10 @@ public final class ThrowManager {
         model.attackDamageDealt = true;
 
         player.setNoGravity(true);
+        // The victim is teleported into the NPC every tick.  Vanilla entity
+        // pushing otherwise sees two overlapping pushable entities and adds a
+        // small impulse to the NPC on every tick, causing it to drift.
+        player.noPhysics = true;
         player.setDeltaMovement(Vec3.ZERO);
         player.teleportTo(npc.getX(), npc.getY(), npc.getZ());
         // The packet keeps the original camera_root field for wire
@@ -91,6 +113,15 @@ public final class ThrowManager {
             state.sequence, npc.getId(), player.getId(), npc.level().getGameTime(),
             durationTicks, "camera_root", struggle.mode(), struggle.difficulty()));
         return true;
+    }
+
+    private static boolean reject(String reason) {
+        LOGGER.warn("Throw start rejected: {}", reason);
+        return false;
+    }
+
+    private static String typeName(Object value) {
+        return value == null ? "null" : value.getClass().getName();
     }
 
     public static boolean start(EntityNPCInterface npc, Entity target, String animation,
@@ -215,6 +246,7 @@ public final class ThrowManager {
             clearClientAnimation(state.npc, model);
         }
         state.target.setNoGravity(state.previousNoGravity);
+        state.target.noPhysics = state.previousNoPhysics;
         state.target.fallDistance = 0;
         if (state.target.isAlive() && state.target.level() == state.level) {
             state.target.setDeltaMovement(state.previousMotion);
@@ -237,6 +269,46 @@ public final class ThrowManager {
         }
     }
 
+    /** Plays a script-supplied follow-up animation on the NPC model. */
+    public static void playAnimation(EntityNPCInterface npc, String animation) {
+        if (npc == null || animation == null || animation.trim().isEmpty()) return;
+        EntityCustomModel model = customModel(npc);
+        if (model == null) return;
+        String name = animation.trim();
+        model.manualAnimName = name;
+        model.manualAnimInstant = false;
+        if (!npc.level().isClientSide && model.owner != null) {
+            NetworkWrapper.sendToAll(new PacketSyncAnimation(npc.getId(), name, false));
+        }
+    }
+
+    /** Clears a script-supplied manual animation and returns to the model predicate. */
+    public static void clearAnimation(EntityNPCInterface npc) {
+        if (npc == null) return;
+        EntityCustomModel model = customModel(npc);
+        if (model == null) return;
+        model.resetAttackState();
+        model.manualAnimName = null;
+        if (!npc.level().isClientSide && model.owner != null) {
+            NetworkWrapper.sendToAll(new PacketSyncAnimation(npc.getId(), null, false));
+        }
+    }
+
+    /** Clears a manual animation only when it is still owned by the caller. */
+    public static void clearAnimationIf(EntityNPCInterface npc, String animation) {
+        if (npc == null || animation == null) return;
+        EntityCustomModel model = customModel(npc);
+        if (model == null || !animation.equals(model.manualAnimName)) return;
+        clearAnimation(npc);
+    }
+
+    /** Replays an owned animation only after the model has naturally cleared it. */
+    public static void ensureAnimation(EntityNPCInterface npc, String animation) {
+        if (npc == null || animation == null || animation.trim().isEmpty()) return;
+        EntityCustomModel model = customModel(npc);
+        if (model != null && model.manualAnimName == null) playAnimation(npc, animation);
+    }
+
     private static void broadcast(ThrowState state, SyncThrowPacket packet) {
         NetworkHandler.sendToTrackingAndSelf(state.npc, packet);
         NetworkHandler.sendToPlayer(state.target, packet);
@@ -251,8 +323,13 @@ public final class ThrowManager {
         if (!(npc instanceof EntityCustomNpc customNpc) || customNpc.modelData == null) {
             return null;
         }
-        Entity entity = customNpc.modelData.getEntity(npc);
-        return entity instanceof EntityCustomModel model ? model : null;
+        try {
+            Entity entity = customNpc.modelData.getEntity(npc);
+            return entity instanceof EntityCustomModel model ? model : null;
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Unable to resolve Gecko model for NPC {}", npc.getUUID(), exception);
+            return null;
+        }
     }
 
     private static final class ThrowState {
@@ -265,6 +342,7 @@ public final class ThrowManager {
         private final Vec3 previousPosition;
         private final Vec3 previousMotion;
         private final boolean previousNoGravity;
+        private final boolean previousNoPhysics;
         private final float previousYRot;
         private final float previousXRot;
         private final ServerLevel level;
@@ -276,7 +354,8 @@ public final class ThrowManager {
         private ThrowState(int sequence, EntityNPCInterface npc, ServerPlayer target,
                            String animation, int durationTicks, Vec3 previousPosition,
                            Vec3 previousMotion, boolean previousNoGravity,
-                           float previousYRot, float previousXRot, StruggleProgress struggle,
+                           boolean previousNoPhysics, float previousYRot, float previousXRot,
+                           StruggleProgress struggle,
                            boolean returnToStart, ThrowCallback onEscape, ThrowCallback onFinish) {
             this.sequence = sequence;
             this.npc = npc;
@@ -287,6 +366,7 @@ public final class ThrowManager {
             this.previousPosition = previousPosition;
             this.previousMotion = previousMotion;
             this.previousNoGravity = previousNoGravity;
+            this.previousNoPhysics = previousNoPhysics;
             this.previousYRot = previousYRot;
             this.previousXRot = previousXRot;
             this.level = target.serverLevel();

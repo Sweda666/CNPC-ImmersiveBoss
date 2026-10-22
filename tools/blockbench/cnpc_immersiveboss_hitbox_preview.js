@@ -575,9 +575,20 @@
         return false;
     }
 
-    function getVictimCubes() {
+    function getPlayerSkinCubes() {
         if (typeof Cube === 'undefined' || !Array.isArray(Cube.all)) return [];
-        return Cube.all.filter(cube => isInsideGroup(cube, 'victim_root'));
+        const specs = PLAYER_BASE_CUBES.concat(PLAYER_SKIN_LAYERS);
+        return Cube.all.filter(cube => isInsideGroup(cube, 'victim_root')
+            && specs.some(spec => {
+                if (cube.name === spec.name) return true;
+                // Legacy rigs used the body bone's name for both skin cubes.
+                // Do not identify arbitrary added cubes by ancestry or UV alone:
+                // props and decorations must retain their own painted textures.
+                return cube.name === spec.parent
+                    && cube.parent && cube.parent.name === spec.parent
+                    && playerCubeInflate(cube) === (Number(spec.inflate) || 0)
+                    && coordinatesEqual(playerCubeUvOffset(cube), spec.uv);
+            }));
     }
 
     function getPlayerSkinScene() {
@@ -736,7 +747,9 @@
     /**
      * Applies the downloaded skin as a viewport-only mesh overlay. The
      * Blockbench Cube faces and Texture list are deliberately untouched.
-     * Only cubes below victim_root are affected.
+     * Only the recognized body and skin-layer cubes below victim_root are
+     * affected; additional cubes keep their native materials and UVs in both
+     * the main viewport and the camera preview.
      */
     function applyPlayerSkinOverrides() {
         clearPlayerSkinOverrides();
@@ -744,7 +757,7 @@
         const root = ensurePlayerSkinRoot();
         if (!root) return;
 
-        getVictimCubes().forEach(cube => {
+        getPlayerSkinCubes().forEach(cube => {
             if (!cube.mesh || !cube.mesh.geometry) return;
             const skinGeometry = createPlayerSkinGeometry(cube);
             if (!skinGeometry) return;
@@ -878,7 +891,7 @@
     }
 
     async function loadOfficialPlayerSkin(username, silent) {
-        const cubes = getVictimCubes();
+        const cubes = getPlayerSkinCubes();
         if (!cubes.length) {
             Blockbench.showMessageBox({
                 title: text('cnpc_immersiveboss.messages.title', 'CNPC ImmersiveBoss'),
@@ -931,7 +944,7 @@
 
     function loadDefaultPlayerSkinIfAvailable() {
         if (defaultSkinAttempted || activePlayerSkinMaterial) return;
-        if (!getVictimCubes().length) return;
+        if (!getPlayerSkinCubes().length) return;
 
         defaultSkinAttempted = true;
         loadOfficialPlayerSkin(DEFAULT_PLAYER_SKIN, true).catch(() => {
@@ -1823,7 +1836,7 @@
                 icon: 'face',
                 condition,
                 click() {
-                    if (getVictimCubes().length === 0) {
+                    if (getPlayerSkinCubes().length === 0) {
                         Blockbench.showMessageBox({
                             title: text('cnpc_immersiveboss.messages.title', 'CNPC ImmersiveBoss'),
                             message: text('cnpc_immersiveboss.messages.no_victim', 'This project has no victim_root player model. Run Create IB Player Rig first.')

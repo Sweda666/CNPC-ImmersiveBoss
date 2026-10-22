@@ -7,6 +7,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sweda.cnpc_immersiveboss.client.ThrowClientState;
+import sweda.cnpc_immersiveboss.client.CinematicBarsState;
+import sweda.cnpc_immersiveboss.client.CinematicBarsClientEvents;
+import sweda.cnpc_immersiveboss.client.CinematicBarsFramebuffer;
 
 /** Prevents the real victim from being drawn alongside the Gecko puppet. */
 @Mixin(EntityRenderDispatcher.class)
@@ -22,6 +25,12 @@ public abstract class MixinEntityRenderDispatcher {
             com.mojang.blaze3d.vertex.PoseStack poseStack,
             net.minecraft.client.renderer.MultiBufferSource bufferSource,
             int packedLight, CallbackInfo ci) {
+        // Set up the stencil exactly when the native entity pass begins. This
+        // avoids marking terrain pixels and is reliable across mapping changes.
+        if (CinematicBarsState.isActive() && CinematicBarsState.keepEntities()) {
+            CinematicBarsFramebuffer.beginCapture();
+            CinematicBarsClientEvents.beginStencilMarking();
+        }
         if (entity != null && ThrowClientState.isActiveForTarget(entity.getId())) {
             ci.cancel();
         }

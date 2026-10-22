@@ -22,19 +22,26 @@
 .\gradlew.bat runServer
 ```
 
-构建产物位于 `build/libs/cnpc_immersiveboss-<version>.jar`。仓库没有自动化测试；行为修改应启动游戏，并检查 `run/logs/latest.log` 与 `run/crash-reports/`。
+版本号由 `gradle.properties` 的 `mod_version` 指定。0.6.1 的构建产物为 `build/libs/cnpc_immersiveboss-0.6.1.jar`，构建使用 CNPC Gecko Addon CE `1.2.5`。仓库没有自动化测试；行为修改应启动游戏，并检查 `run/logs/latest.log` 与 `run/crash-reports/`。
 
 不要并行运行 Gradle 任务。项目关闭了持久 daemon，每次启动较慢，多个进程还会争用缓存锁。
 
 ## 可选兼容测试
 
-TaCZ 开发运行环境：
+若 `待兼容模组/tacz-1.20.1-1.1.8-hotfix.jar` 存在，`runClient` 会自动加载 TaCZ。也可以通过开关请求 TaCZ 开发运行环境：
 
 ```powershell
 .\gradlew.bat runClient -PtaczDevRuntime
+.\gradlew.bat runClient -PwithoutOptionalMods
 ```
 
 若 `libs/cnpc_morerendersuppot.jar` 存在，Gradle 会自动将其作为开发运行时依赖。该生产 SRG JAR 必须经 `fg.deobf()`，不要直接复制到 `run/mods/`。
+
+`-PwithoutOptionalMods` 关闭可选开发依赖，`-PwithoutCombatMods` 仅跳过 Better Combat、Iron's Spellbooks 及其支持模组。
+
+## 脚本示例
+
+`tools/scripts/` 提供转向、冲刺和空中俯冲示例。完整空中脚本见 [NPC 移动与空中俯冲](NPC-Movement)。修改示例后按 Nashorn ES5 检查语法，并在游戏中验证阶段切换；CNPC 定时器回调频率应与脚本计时分开，持续时间建议使用 `getWorld().getTotalTime()`。
 
 ## Mixin 约束
 

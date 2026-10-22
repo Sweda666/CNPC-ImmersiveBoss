@@ -23,6 +23,10 @@ public final class ClientHitboxData {
     private static final Map<Integer, ResourceLocation> SYNCED_MODELS = new HashMap<>();
     /** NPCs whose latest render produced non-empty OBBs. */
     private static final Set<Integer> ACTIVE_OBBS = new HashSet<>();
+    /** Last client game tick for which animated OBBs were sent to the server. */
+    private static final Map<Integer, Long> LAST_OBB_SYNC_TICKS = new HashMap<>();
+    /** Last client game tick for which animated OBBs were captured from GeckoLib. */
+    private static final Map<Integer, Long> LAST_OBB_CAPTURE_TICKS = new HashMap<>();
 
     private ClientHitboxData() {}
 
@@ -40,6 +44,10 @@ public final class ClientHitboxData {
     }
 
     public static void put(int entityId, ResourceLocation model, List<GeoHitboxDef> defs) {
+        if (!Objects.equals(MODELS.get(entityId), model)) {
+            LAST_OBB_CAPTURE_TICKS.remove(entityId);
+            LAST_OBB_SYNC_TICKS.remove(entityId);
+        }
         DATA.put(entityId, defs);
         MODELS.put(entityId, model);
     }
@@ -63,6 +71,27 @@ public final class ClientHitboxData {
         ACTIVE_OBBS.add(entityId);
     }
 
+    /**
+     * Render hooks can run many times per game tick.  Server collision state
+     * only advances once per tick, so sending every render frame needlessly
+     * queues and copies the complete OBB map on the server.
+     */
+    public static boolean shouldSyncObbs(int entityId, long gameTime) {
+        Long previous = LAST_OBB_SYNC_TICKS.put(entityId, gameTime);
+        return previous == null || previous.longValue() != gameTime;
+    }
+
+    /**
+     * Animated OBBs only need one render sample per client game tick.  The
+     * server and collision systems also advance at tick rate; recapturing the
+     * complete GeckoLib bone tree for every render frame wastes most of the
+     * render thread while leaving collision data unchanged.
+     */
+    public static boolean shouldCaptureObbs(int entityId, long gameTime) {
+        Long previous = LAST_OBB_CAPTURE_TICKS.put(entityId, gameTime);
+        return previous == null || previous.longValue() != gameTime;
+    }
+
     /** Returns true only for the transition from non-empty OBBs to empty. */
     public static boolean shouldSyncEmptyObbs(int entityId) {
         return ACTIVE_OBBS.remove(entityId);
@@ -78,6 +107,8 @@ public final class ClientHitboxData {
         MODELS.clear();
         SYNCED_MODELS.clear();
         ACTIVE_OBBS.clear();
+        LAST_OBB_SYNC_TICKS.clear();
+        LAST_OBB_CAPTURE_TICKS.clear();
     }
 
     public static void remove(int entityId) {
@@ -85,5 +116,7 @@ public final class ClientHitboxData {
         MODELS.remove(entityId);
         SYNCED_MODELS.remove(entityId);
         ACTIVE_OBBS.remove(entityId);
+        LAST_OBB_SYNC_TICKS.remove(entityId);
+        LAST_OBB_CAPTURE_TICKS.remove(entityId);
     }
 }

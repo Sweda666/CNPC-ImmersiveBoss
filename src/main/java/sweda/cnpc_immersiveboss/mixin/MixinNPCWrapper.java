@@ -12,12 +12,14 @@ import sweda.cnpc_immersiveboss.api.HitboxDamageCallback;
 import sweda.cnpc_immersiveboss.api.IHitboxDamageNpc;
 import sweda.cnpc_immersiveboss.api.ImmersiveBossAPI;
 import sweda.cnpc_immersiveboss.api.INpcTurnControl;
+import sweda.cnpc_immersiveboss.api.IOrbitNpc;
+import sweda.cnpc_immersiveboss.api.IDashNpc;
 import sweda.cnpc_immersiveboss.api.IThrowNpc;
 import sweda.cnpc_immersiveboss.entity.NpcTurnSpeedManager;
 
 /** Adds ImmersiveBoss script shortcuts directly to {@code e.npc}. */
 @Mixin(value = NPCWrapper.class, remap = false)
-public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnControl, IThrowNpc {
+public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnControl, IThrowNpc, IOrbitNpc, IDashNpc {
 
     @Unique
     private boolean cnpc_immersiveboss$restoreRotationAfterSet;
@@ -58,9 +60,11 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
 
         ICustomNpc wrapper = cnpc_immersiveboss$self();
         if (!(wrapper.getMCEntity() instanceof EntityNPCInterface npc)) return;
-        npc.setYRot(cnpc_immersiveboss$rotationBeforeSet);
-        npc.yBodyRot = cnpc_immersiveboss$bodyRotationBeforeSet;
-        npc.yHeadRot = cnpc_immersiveboss$headRotationBeforeSet;
+        NpcTurnSpeedManager.runInternalRotation(() -> {
+            npc.setYRot(cnpc_immersiveboss$rotationBeforeSet);
+            npc.yBodyRot = cnpc_immersiveboss$bodyRotationBeforeSet;
+            npc.yHeadRot = cnpc_immersiveboss$headRotationBeforeSet;
+        });
     }
 
     @Override
@@ -234,6 +238,104 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
     }
 
     @Override
+    public boolean startOrbit() {
+        return ImmersiveBossAPI.startOrbit(cnpc_immersiveboss$self());
+    }
+
+    @Override
+    public boolean startOrbit(Object durationSeconds) {
+        return ImmersiveBossAPI.startOrbit(cnpc_immersiveboss$self(), durationSeconds);
+    }
+
+    @Override
+    public boolean startOrbit(Object durationSeconds, Object speedMultiplier) {
+        return ImmersiveBossAPI.startOrbit(cnpc_immersiveboss$self(), durationSeconds,
+            speedMultiplier);
+    }
+
+    @Override
+    public boolean startOrbit(Object durationSeconds, Object speedMultiplier,
+                              Object distance, Object target, Object animation) {
+        return ImmersiveBossAPI.startOrbit(cnpc_immersiveboss$self(), durationSeconds,
+            speedMultiplier, distance, target, animation);
+    }
+
+    @Override
+    public boolean startOrbit(Object durationSeconds, Object speedMultiplier,
+                              Object maxDistance, Object minDistance,
+                              Object target, Object animation) {
+        return ImmersiveBossAPI.startOrbit(cnpc_immersiveboss$self(), durationSeconds,
+            speedMultiplier, maxDistance, minDistance, target, animation);
+    }
+
+    @Override
+    public boolean stopOrbit() {
+        return ImmersiveBossAPI.stopOrbit(cnpc_immersiveboss$self());
+    }
+
+    @Override
+    public boolean isOrbiting() {
+        return ImmersiveBossAPI.isOrbiting(cnpc_immersiveboss$self());
+    }
+
+    @Override
+    public boolean startDash(Object target, Object duration, Object speed) {
+        return ImmersiveBossAPI.startDash(cnpc_immersiveboss$self(), target, duration, speed);
+    }
+
+    @Override
+    public boolean startDash(Object target, Object duration, Object speed, Object option) {
+        return ImmersiveBossAPI.startDash(cnpc_immersiveboss$self(), target, duration, speed, option);
+    }
+
+    @Override
+    public boolean startDash(Object target, Object duration, Object speed,
+                             Object first, Object second) {
+        return ImmersiveBossAPI.startDash(cnpc_immersiveboss$self(), target, duration,
+            speed, first, second);
+    }
+
+    @Override
+    public boolean startDash(Object target, Object duration, Object speed,
+                             Object threeDimensional, Object curve, Object animation) {
+        return ImmersiveBossAPI.startDash(cnpc_immersiveboss$self(), target, duration,
+            speed, threeDimensional, curve, animation);
+    }
+
+    @Override
+    public boolean startDashTo(Object target, Object duration) {
+        return ImmersiveBossAPI.startDashTo(cnpc_immersiveboss$self(), target, duration);
+    }
+
+    @Override
+    public boolean startDashTo(Object target, Object duration, Object option) {
+        return ImmersiveBossAPI.startDashTo(cnpc_immersiveboss$self(), target, duration, option);
+    }
+
+    @Override
+    public boolean startDashTo(Object target, Object duration, Object first, Object second) {
+        return ImmersiveBossAPI.startDashTo(cnpc_immersiveboss$self(), target, duration,
+            first, second);
+    }
+
+    @Override
+    public boolean startDashTo(Object target, Object duration,
+                               Object threeDimensional, Object curve, Object animation) {
+        return ImmersiveBossAPI.startDashTo(cnpc_immersiveboss$self(), target, duration,
+            threeDimensional, curve, animation);
+    }
+
+    @Override
+    public boolean stopDash() {
+        return ImmersiveBossAPI.stopDash(cnpc_immersiveboss$self());
+    }
+
+    @Override
+    public boolean isDashing() {
+        return ImmersiveBossAPI.isDashing(cnpc_immersiveboss$self());
+    }
+
+    @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
                               int durationTicks) {
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target,
@@ -270,6 +372,44 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
             durationTicks, struggleMode, difficulty, returnToStart);
     }
 
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, boolean returnToStart) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, boolean returnToStart,
+                              String struggleMode) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, boolean returnToStart,
+                              String struggleMode, Integer difficulty) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, boolean returnToStart,
+                              String struggleMode, int difficulty) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, boolean returnToStart, int struggleMode) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode);
+    }
+
     /** Nashorn passes arithmetic expressions such as {@code 4.5 * 20} as doubles. */
     @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
@@ -285,8 +425,8 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
                               Double durationTicks, Boolean returnToStart, Integer struggleMode,
                               Integer difficulty,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onEscape,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onFinish) {
+                              Object onEscape,
+                              Object onFinish) {
         if (durationTicks == null || returnToStart == null || struggleMode == null
             || !Double.isFinite(durationTicks) || durationTicks <= 0.0
             || durationTicks > Integer.MAX_VALUE) return false;
@@ -297,9 +437,9 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
 
     @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
-                              int durationTicks, int struggleMode, int difficulty,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onEscape,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onFinish) {
+                              int durationTicks, Integer struggleMode, Integer difficulty,
+                              Object onEscape,
+                              Object onFinish) {
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
             durationTicks, struggleMode, difficulty, onEscape, onFinish);
     }
@@ -325,8 +465,15 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
 
     @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, String struggleMode, int difficulty) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target,
+            animation, durationTicks, struggleMode, difficulty);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
                               int durationTicks, String struggleMode, Integer difficulty,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onEscape) {
+                              Object onEscape) {
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target,
             animation, durationTicks, struggleMode, difficulty, onEscape);
     }
@@ -334,8 +481,8 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
     @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
                               int durationTicks, String struggleMode, Integer difficulty,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onEscape,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onFinish) {
+                              Object onEscape,
+                              Object onFinish) {
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target,
             animation, durationTicks, struggleMode, difficulty, onEscape, onFinish);
     }
@@ -343,12 +490,82 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
     @Override
     public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
                               int durationTicks, String struggleMode, Integer difficulty,
-                              boolean returnToStart,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onEscape,
-                              sweda.cnpc_immersiveboss.api.ThrowCallback onFinish) {
+                              Boolean returnToStart,
+                              Object onEscape,
+                              Object onFinish) {
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target,
             animation, durationTicks, struggleMode, difficulty, returnToStart,
             onEscape, onFinish);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, String struggleMode, Integer difficulty,
+                              boolean returnToStart) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, struggleMode, difficulty, returnToStart);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, String struggleMode,
+                              boolean returnToStart) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, struggleMode, returnToStart);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, int struggleMode,
+                              boolean returnToStart) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, struggleMode, returnToStart);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Boolean returnToStart,
+                              String struggleMode, Integer difficulty,
+                              Object onEscape,
+                              Object onFinish) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty, onEscape, onFinish);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Boolean returnToStart,
+                              String struggleMode, Integer difficulty,
+                              Object onEscape) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty, onEscape);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Boolean returnToStart, Integer struggleMode,
+                              Integer difficulty,
+                              Object onEscape,
+                              Object onFinish) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty, onEscape, onFinish);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Boolean returnToStart, Integer struggleMode,
+                              Integer difficulty,
+                              Object onEscape) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, returnToStart, struggleMode, difficulty, onEscape);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Integer struggleMode, Integer difficulty,
+                              Boolean returnToStart, Object onEscape, Object onFinish) {
+        return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
+            durationTicks, struggleMode, difficulty, returnToStart, onEscape, onFinish);
     }
 
     @Override
