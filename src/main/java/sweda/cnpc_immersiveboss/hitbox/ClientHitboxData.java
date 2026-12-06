@@ -23,8 +23,8 @@ public final class ClientHitboxData {
     private static final Map<Integer, ResourceLocation> SYNCED_MODELS = new HashMap<>();
     /** NPCs whose latest render produced non-empty OBBs. */
     private static final Set<Integer> ACTIVE_OBBS = new HashSet<>();
-    /** Last client game tick for which animated OBBs were sent to the server. */
-    private static final Map<Integer, Long> LAST_OBB_SYNC_TICKS = new HashMap<>();
+    /** Last complete OBB snapshot sent to the server. */
+    private static final Map<Integer, Map<String, OBB>> LAST_SYNCED_OBBS = new HashMap<>();
     /** Last client game tick for which animated OBBs were captured from GeckoLib. */
     private static final Map<Integer, Long> LAST_OBB_CAPTURE_TICKS = new HashMap<>();
 
@@ -46,7 +46,7 @@ public final class ClientHitboxData {
     public static void put(int entityId, ResourceLocation model, List<GeoHitboxDef> defs) {
         if (!Objects.equals(MODELS.get(entityId), model)) {
             LAST_OBB_CAPTURE_TICKS.remove(entityId);
-            LAST_OBB_SYNC_TICKS.remove(entityId);
+            LAST_SYNCED_OBBS.remove(entityId);
         }
         DATA.put(entityId, defs);
         MODELS.put(entityId, model);
@@ -72,13 +72,28 @@ public final class ClientHitboxData {
     }
 
     /**
-     * Render hooks can run many times per game tick.  Server collision state
-     * only advances once per tick, so sending every render frame needlessly
-     * queues and copies the complete OBB map on the server.
+     * Keep a full snapshot for exact equality checks. Animated OBBs still update
+     * each tick when their captured geometry changes.
      */
-    public static boolean shouldSyncObbs(int entityId, long gameTime) {
-        Long previous = LAST_OBB_SYNC_TICKS.put(entityId, gameTime);
-        return previous == null || previous.longValue() != gameTime;
+    public static boolean shouldSyncObbs(int entityId, Map<String, OBB> obbs) {
+        Map<String, OBB> previous = LAST_SYNCED_OBBS.get(entityId);
+        if (sameObbs(previous, obbs)) return false;
+        LAST_SYNCED_OBBS.put(entityId, Map.copyOf(obbs));
+        return true;
+    }
+
+    private static boolean sameObbs(Map<String, OBB> first, Map<String, OBB> second) {
+        if (first == second) return true;
+        if (first == null || second == null || first.size() != second.size()) return false;
+        for (Map.Entry<String, OBB> entry : first.entrySet()) {
+            OBB a = entry.getValue();
+            OBB b = second.get(entry.getKey());
+            if (b == null || !a.center.equals(b.center) || !a.halfExtents.equals(b.halfExtents)
+                || !a.axisX.equals(b.axisX) || !a.axisY.equals(b.axisY) || !a.axisZ.equals(b.axisZ)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -94,7 +109,9 @@ public final class ClientHitboxData {
 
     /** Returns true only for the transition from non-empty OBBs to empty. */
     public static boolean shouldSyncEmptyObbs(int entityId) {
-        return ACTIVE_OBBS.remove(entityId);
+        boolean wasActive = ACTIVE_OBBS.remove(entityId);
+        if (wasActive) LAST_SYNCED_OBBS.remove(entityId);
+        return wasActive;
     }
 
     public static Map<Integer, ResourceLocation> snapshotModels() {
@@ -107,7 +124,7 @@ public final class ClientHitboxData {
         MODELS.clear();
         SYNCED_MODELS.clear();
         ACTIVE_OBBS.clear();
-        LAST_OBB_SYNC_TICKS.clear();
+        LAST_SYNCED_OBBS.clear();
         LAST_OBB_CAPTURE_TICKS.clear();
     }
 
@@ -116,7 +133,7 @@ public final class ClientHitboxData {
         MODELS.remove(entityId);
         SYNCED_MODELS.remove(entityId);
         ACTIVE_OBBS.remove(entityId);
-        LAST_OBB_SYNC_TICKS.remove(entityId);
+        LAST_SYNCED_OBBS.remove(entityId);
         LAST_OBB_CAPTURE_TICKS.remove(entityId);
     }
 }

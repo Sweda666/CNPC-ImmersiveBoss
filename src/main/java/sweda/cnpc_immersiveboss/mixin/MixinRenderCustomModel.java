@@ -181,9 +181,9 @@ public abstract class MixinRenderCustomModel {
             holder.cnpc_immersiveboss$setBoneOBBs(boneObbs);
         }
         ClientHitboxData.markObbsActive(npcId);
-        long gameTime = animatable.owner.level().getGameTime();
-        if (ClientHitboxData.shouldSyncObbs(npcId, gameTime)) {
+        if (ClientHitboxData.shouldSyncObbs(npcId, boneObbs)) {
             NetworkHandler.sendToServer(new SyncOBBPacket(npcId, boneObbs));
+            sweda.cnpc_immersiveboss.hitbox.HitboxPerformanceStats.syncedObbSnapshot();
         }
     }
 

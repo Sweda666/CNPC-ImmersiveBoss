@@ -1,0 +1,51 @@
+name: Script API reference
+
+on:
+  push:
+    branches: [ce-addon]
+    paths:
+      - 'src/main/java/**'
+      - 'docs/api/**'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'libs/**'
+      - '.github/workflows/script-api-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: script-api-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/ce-addon'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate the API reference
+        run: bash ./gradlew -PwithoutOptionalMods scriptApiDocs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/docs/script-api
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

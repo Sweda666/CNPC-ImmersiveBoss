@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Syncs per-bone OBBs from client to server each render frame.
+ * Syncs a changed per-bone OBB snapshot from client to server.
  * Direction: PLAY_TO_SERVER.
  *
  * Writes OBB data directly to the entity's IOBBHolder (per-entity storage)

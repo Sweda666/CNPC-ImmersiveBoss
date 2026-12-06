@@ -8,7 +8,7 @@
 | Forge | `47.x`，开发版本为 `47.4.20` |
 | Java | `17` |
 | GeckoLib | `4.8.4` |
-| CustomNPCs | Goodbird 1.20.1 非官方移植版 |
+| CustomNPCs | Goodbird 1.20.1 非官方移植版，构建使用 `20260711` |
 | CNPC Gecko Addon | 当前构建使用 CE `1.2.5` |
 
 GeckoLib、CustomNPCs、CNPC Gecko Addon 和 CNPC-ImmersiveBoss 都是必要组件。TaCZ 与 CNPC MoreRenderSuppot 仅为可选兼容项。
@@ -16,7 +16,7 @@ GeckoLib、CustomNPCs、CNPC Gecko Addon 和 CNPC-ImmersiveBoss 都是必要组�
 ## 安装
 
 1. 安装 Forge 1.20.1，并确认启动器使用 Java 17。
-2. 将四个必要模组的 JAR 放入实例的 `mods/`。
+2. 从 [0.6.2 Release](https://github.com/Sweda666/CNPC-ImmersiveBoss/releases/tag/v0.6.2) 下载 `cnpc_immersiveboss-0.6.2.jar`，将四个必要模组的 JAR 放入实例的 `mods/`。
 3. 多人游戏中，客户端和服务端安装相同版本的模组及依赖。
 4. 将 NPC 的 GeckoLib 模型、贴图和 Boss 血条素材放入资源包，确保所有玩家启用同一资源包。
 5. 启动游戏；若加载失败，先查看 `logs/latest.log` 中的依赖或 mixin 错误。

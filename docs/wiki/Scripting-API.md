@@ -2,6 +2,10 @@
 
 CustomNPCs 1.20.1 使用 Nashorn JavaScript。示例必须按 ES5 编写：使用 `var` 和普通 `function`，不要使用 `let`、`const`、箭头函数或可选链。
 
+[在线脚本 API 查询](https://sweda666.github.io/CNPC-ImmersiveBoss/) 按调用入口收录方法与重载。`CustomNpc` 对应 `e.npc`，`World` 对应 `e.npc.getWorld()`，`ImmersiveBossAPI` 对应 `Java.type(...)` 导入的静态类。`e.npc.setTurnSpeedLimit(3)` 直接从 NPC 对象调用。
+
+`0.6.2` 起可通过 `spawnEffect(...)` 生成 GeckoLib 动画特效。参数、资源路径与回调见 [脚本特效实体](Effect-Entities)。
+
 ## 事件字段
 
 ### 分部位受伤

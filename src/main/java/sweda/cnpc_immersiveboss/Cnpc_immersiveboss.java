@@ -25,6 +25,7 @@ import sweda.cnpc_immersiveboss.event.NpcUpdateListener;
 import sweda.cnpc_immersiveboss.event.ProjectileOBBListener;
 import sweda.cnpc_immersiveboss.entity.NpcOrbitManager;
 import sweda.cnpc_immersiveboss.entity.NpcDashManager;
+import sweda.cnpc_immersiveboss.entity.ImmersiveEffectEntities;
 import sweda.cnpc_immersiveboss.network.NetworkHandler;
 import sweda.cnpc_immersiveboss.throwing.ThrowManager;
 import sweda.cnpc_immersiveboss.command.CinematicBarsCommand;
@@ -42,6 +43,7 @@ public class Cnpc_immersiveboss {
 
     public Cnpc_immersiveboss() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ImmersiveEffectEntities.REGISTER.register(modEventBus);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, GameplayConfig.SPEC);

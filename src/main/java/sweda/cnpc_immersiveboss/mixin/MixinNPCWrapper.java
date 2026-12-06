@@ -2,6 +2,7 @@ package sweda.cnpc_immersiveboss.mixin;
 
 import noppes.npcs.api.entity.ICustomNpc;
 import noppes.npcs.api.wrapper.NPCWrapper;
+import net.minecraft.world.entity.Entity;
 import noppes.npcs.entity.EntityNPCInterface;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -19,7 +20,8 @@ import sweda.cnpc_immersiveboss.entity.NpcTurnSpeedManager;
 
 /** Adds ImmersiveBoss script shortcuts directly to {@code e.npc}. */
 @Mixin(value = NPCWrapper.class, remap = false)
-public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnControl, IThrowNpc, IOrbitNpc, IDashNpc {
+public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnControl, IThrowNpc, IOrbitNpc, IDashNpc,
+        sweda.cnpc_immersiveboss.api.IEffectNpc {
 
     @Unique
     private boolean cnpc_immersiveboss$restoreRotationAfterSet;
@@ -36,6 +38,47 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
     @Unique
     private ICustomNpc cnpc_immersiveboss$self() {
         return (ICustomNpc) (Object) this;
+    }
+
+    @Override
+    public long spawnEffect(String model, String animation, double x, double y, double z,
+                            float rotation, float pitch, int duration,
+                            int repeatDelay, Object onCollision) {
+        ICustomNpc wrapper = cnpc_immersiveboss$self();
+        if (!(wrapper.getMCEntity() instanceof EntityNPCInterface anchor)) return -1L;
+        return sweda.cnpc_immersiveboss.entity.ImmersiveEffectAPI.spawnFromNpc(anchor,
+            anchor, model, animation, x, y, z, rotation, pitch, duration, repeatDelay, onCollision);
+    }
+
+    @Override
+    public long spawnEffect(noppes.npcs.api.entity.IEntity owner, String model, String animation,
+                            double x, double y, double z, float rotation, float pitch,
+                            int duration, int repeatDelay, Object onCollision) {
+        ICustomNpc wrapper = cnpc_immersiveboss$self();
+        if (!(wrapper.getMCEntity() instanceof EntityNPCInterface anchor)) return -1L;
+        Entity ownerEntity = owner == null ? null : owner.getMCEntity();
+        return sweda.cnpc_immersiveboss.entity.ImmersiveEffectAPI.spawnFromNpc(anchor,
+            ownerEntity, model, animation, x, y, z, rotation, pitch, duration, repeatDelay, onCollision);
+    }
+
+    @Override
+    public long spawnEffect(String model, String animation, double x, double y, double z,
+                            int duration, int repeatDelay, Object onCollision) {
+        ICustomNpc wrapper = cnpc_immersiveboss$self();
+        if (!(wrapper.getMCEntity() instanceof EntityNPCInterface anchor)) return -1L;
+        return sweda.cnpc_immersiveboss.entity.ImmersiveEffectAPI.spawnFromNpc(anchor,
+            anchor, model, animation, x, y, z, duration, repeatDelay, onCollision);
+    }
+
+    @Override
+    public long spawnEffect(noppes.npcs.api.entity.IEntity owner, String model, String animation,
+                            double x, double y, double z, int duration,
+                            int repeatDelay, Object onCollision) {
+        ICustomNpc wrapper = cnpc_immersiveboss$self();
+        if (!(wrapper.getMCEntity() instanceof EntityNPCInterface anchor)) return -1L;
+        Entity ownerEntity = owner == null ? null : owner.getMCEntity();
+        return sweda.cnpc_immersiveboss.entity.ImmersiveEffectAPI.spawnFromNpc(anchor,
+            ownerEntity, model, animation, x, y, z, duration, repeatDelay, onCollision);
     }
 
     @Inject(method = "setRotation", at = @At("HEAD"), remap = false, require = 0)
@@ -433,6 +476,14 @@ public abstract class MixinNPCWrapper implements IHitboxDamageNpc, INpcTurnContr
         return ImmersiveBossAPI.startThrow(cnpc_immersiveboss$self(), target, animation,
             (int) Math.round(durationTicks), struggleMode, difficulty, returnToStart,
             onEscape, onFinish);
+    }
+
+    @Override
+    public boolean startThrow(noppes.npcs.api.entity.IEntity target, String animation,
+                              int durationTicks, Integer struggleMode, Integer difficulty,
+                              Object onEscape) {
+        return startThrow(target, animation, durationTicks, struggleMode, difficulty,
+            onEscape, null);
     }
 
     @Override

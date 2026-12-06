@@ -4,11 +4,24 @@ CNPC-ImmersiveBoss is a Forge mod targeting **CustomNPCs** and **CNPC Gecko Addo
 
 CNPC-ImmersiveBoss 是一个面向 **CustomNPCs** 与 **CNPC Gecko Addon** 的 Forge 模组。它为 GeckoLib NPC 模型提供可随骨骼动画旋转、移动的 OBB（有向包围盒）多碰撞箱，并补充自定义 Boss 血条、分部位受伤、碰撞脚本事件和定时碰撞伤害 API。
 
-本文档对应当前源码版本 `0.6.1`。
-This documentation corresponds to source version `0.6.1`.
+本文档对应当前源码版本 `0.6.2`。
+This documentation corresponds to source version `0.6.2`.
 
 > Full topic tutorials are available in the [Wiki](docs/wiki/Home.md): [Installation and Quick Start](docs/wiki/Installation-and-Quick-Start.md) · [Hitbox Modeling](docs/wiki/Hitbox-Modeling.md) · [Combat and Interaction](docs/wiki/Combat-and-Interaction.md) · [Custom Boss Bar](docs/wiki/Custom-Boss-Bar.md) · [Scripting API (including Throws)](docs/wiki/Scripting-API.md) · [Troubleshooting](docs/wiki/Troubleshooting.md)
 > 完整分主题教程见 [Wiki](docs/wiki/Home.md)：[安装与快速开始](docs/wiki/Installation-and-Quick-Start.md) · [碰撞箱建模](docs/wiki/Hitbox-Modeling.md) · [战斗与交互](docs/wiki/Combat-and-Interaction.md) · [自定义 Boss 血条](docs/wiki/Custom-Boss-Bar.md) · [脚本 API（含投技）](docs/wiki/Scripting-API.md) · [常见问题](docs/wiki/Troubleshooting.md)
+
+> [GitHub Wiki](https://github.com/Sweda666/CNPC-ImmersiveBoss/wiki) · [脚本 API 查询 / Searchable scripting API](https://sweda666.github.io/CNPC-ImmersiveBoss/) · [API 文档构建 / Build API docs](docs/api/README.md)
+
+## 0.6.2 更新 / Update
+
+- 新增 `e.npc.spawnEffect(...)` 和 `e.npc.getWorld().spawnEffect(...)`，支持 GeckoLib 动画特效、方向控制和可选碰撞回调。
+- Added scripted GeckoLib effects with orientation controls and optional contact callbacks.
+- 动画碰撞箱每个客户端游戏 tick 最多采样一次，快照有变化时才发送，同时复用碰撞箱骨骼元数据。
+- OBB capture runs at most once per client tick. The client sends changed snapshots and the server reuses collision bone metadata.
+- 补齐数字挣扎模式下只传 `onEscape` 的投技重载，新增可搜索的脚本 API 文档。
+- Implemented the numeric throw overload that takes only `onEscape` and added a searchable scripting API reference.
+
+详情 / Details: [0.6.2 更新说明](docs/wiki/Release-0.6.2.md) · [脚本特效实体](docs/wiki/Effect-Entities.md)。
 
 ## 0.6.1 更新 / Update
 

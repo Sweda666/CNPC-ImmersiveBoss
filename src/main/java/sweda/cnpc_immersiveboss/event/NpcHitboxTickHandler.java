@@ -96,6 +96,7 @@ public class NpcHitboxTickHandler {
             holder.cnpc_immersiveboss$setBoneOBBs(Collections.emptyMap());
         }
         int id = self.getId();
+        EntityCollisionListener.clearCollisionMetadata(id);
         if (self.level().isClientSide) {
             // Client caches — classes in these branches are only touched client-side,
             // so referencing client-only classes here is dedicated-server safe.

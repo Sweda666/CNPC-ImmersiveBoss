@@ -17,6 +17,7 @@ import sweda.cnpc_immersiveboss.api.IPushResistance;
 import sweda.cnpc_immersiveboss.entity.NpcTurnSpeedManager;
 import sweda.cnpc_immersiveboss.hitbox.GeoHitboxDef;
 import sweda.cnpc_immersiveboss.hitbox.HitboxDamageManager;
+import sweda.cnpc_immersiveboss.hitbox.HitboxPerformanceStats;
 import sweda.cnpc_immersiveboss.hitbox.OBB;
 import sweda.cnpc_immersiveboss.hitbox.OBBPhysics;
 import sweda.cnpc_immersiveboss.throwing.ThrowManager;
@@ -33,6 +34,7 @@ public class EntityCollisionListener {
     /** Track collide events per tick to avoid duplicate firings per entity pair.
      *  Uses two longs packed as a key instead of String concatenation. */
     private static final Set<Long> firedPairs = new HashSet<>();
+    private static final Map<Integer, CollisionBoxMeta[]> COLLISION_METADATA = new HashMap<>();
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -72,77 +74,75 @@ public class EntityCollisionListener {
                 // adds velocity to the NPC every tick and makes it drift.
                 boolean throwActiveA = ThrowManager.isActive(entity);
                 // Sensors participate in overlap events; only physical boxes apply push forces.
-                String[] boneNamesA = new String[obbsA.size()];
-                boolean[] physicalA = new boolean[obbsA.size()];
-                List<OBB> worldObbsA = new ArrayList<>(obbsA.size());
-                int bi = 0;
-                for (Map.Entry<String, OBB> entry : obbsA.entrySet()) {
-                    OBB rel = entry.getValue();
-                    worldObbsA.add(new OBB(
-                        rel.center.add(posA), rel.halfExtents,
-                        rel.axisX, rel.axisY, rel.axisZ
-                    ));
-                    boneNamesA[bi] = entry.getKey();
-                    physicalA[bi++] = GeoHitboxDef.isPhysicalBone(entry.getKey());
+                CollisionBoxMeta[] metadataA = getCollisionMetadata(entity.getId(), obbsA);
+                OBB[] worldObbsA = new OBB[metadataA.length];
+                AABB broad = null;
+                for (int i = 0; i < metadataA.length; i++) {
+                    OBB rel = obbsA.get(metadataA[i].name);
+                    OBB worldObb = new OBB(rel.center.add(posA), rel.halfExtents,
+                        rel.axisX, rel.axisY, rel.axisZ);
+                    worldObbsA[i] = worldObb;
+                    AABB obbBounds = OBBPhysics.enclosingAABB(worldObb);
+                    broad = broad == null ? obbBounds : broad.minmax(obbBounds);
                 }
 
-                AABB broad = OBBPhysics.enclosingAABB(worldObbsA).inflate(0.5);
+                if (broad == null) continue;
+                broad = broad.inflate(0.5);
 
                 List<Entity> nearby = level.getEntities(entity, broad,
                     e -> e != entity && !e.noPhysics && !e.isPassengerOfSameVehicle(entity));
+                HitboxPerformanceStats.collisionCandidates(nearby.size());
 
                 for (Entity other : nearby) {
                     if (other instanceof IOBBHolder holderB
                         && !holderB.cnpc_immersiveboss$getBoneOBBs().isEmpty()) {
                         Map<String, OBB> obbsB = holderB.cnpc_immersiveboss$getBoneOBBs();
                         Vec3 posB = other.position();
-                        String[] boneNamesB = new String[obbsB.size()];
-                        boolean[] physicalB = new boolean[obbsB.size()];
-                        List<OBB> worldObbsB = new ArrayList<>(obbsB.size());
-                        int bj = 0;
-                        for (Map.Entry<String, OBB> entry : obbsB.entrySet()) {
-                            OBB rel = entry.getValue();
-                            worldObbsB.add(new OBB(
-                                rel.center.add(posB), rel.halfExtents,
-                                rel.axisX, rel.axisY, rel.axisZ
-                            ));
-                            boneNamesB[bj] = entry.getKey();
-                            physicalB[bj++] = GeoHitboxDef.isPhysicalBone(entry.getKey());
+                        CollisionBoxMeta[] metadataB = getCollisionMetadata(other.getId(), obbsB);
+                        OBB[] worldObbsB = new OBB[metadataB.length];
+                        for (int i = 0; i < metadataB.length; i++) {
+                            OBB rel = obbsB.get(metadataB[i].name);
+                            worldObbsB[i] = new OBB(rel.center.add(posB), rel.halfExtents,
+                                rel.axisX, rel.axisY, rel.axisZ);
                         }
 
                         boolean pushed = false;
-                        for (int ia = 0; ia < worldObbsA.size(); ia++) {
-                            OBB obbA = worldObbsA.get(ia);
-                            for (int ib = 0; ib < worldObbsB.size(); ib++) {
-                                if (OBBPhysics.intersects(obbA, worldObbsB.get(ib))) {
-                                    if (!pushed && physicalA[ia] && physicalB[ib]
+                        for (int ia = 0; ia < worldObbsA.length; ia++) {
+                            OBB obbA = worldObbsA[ia];
+                            for (int ib = 0; ib < worldObbsB.length; ib++) {
+                                HitboxPerformanceStats.satTest();
+                                if (OBBPhysics.intersects(obbA, worldObbsB[ib])) {
+                                    if (!pushed && metadataA[ia].physical && metadataB[ib].physical
                                         && !throwActiveA && !ThrowManager.isActive(other)) {
                                         pushMutual(entity, other, obbA);
                                         pushed = true;
                                     }
-                                    HitboxDamageManager.onCollision(npc, boneNamesA[ia], other);
-                                    fireCollideHook(npc, other, boneNamesA[ia], boneNamesB[ib]);
+                                    HitboxDamageManager.onCollision(npc, metadataA[ia].name, other);
+                                    fireCollideHook(npc, other, metadataA[ia].name, metadataB[ib].name);
                                 }
                             }
                         }
                     } else {
                         AABB otherBB = other.getBoundingBox();
                         boolean pushed = false;
-                        for (int ia = 0; ia < worldObbsA.size(); ia++) {
-                            if (OBBPhysics.intersects(worldObbsA.get(ia), otherBB)) {
-                                if (!pushed && physicalA[ia]
+                        for (int ia = 0; ia < worldObbsA.length; ia++) {
+                            HitboxPerformanceStats.satTest();
+                            OBB obbA = worldObbsA[ia];
+                            if (OBBPhysics.intersects(obbA, otherBB)) {
+                                if (!pushed && metadataA[ia].physical
                                     && !throwActiveA && !ThrowManager.isActive(other)) {
-                                    pushMutual(entity, other, worldObbsA.get(ia));
+                                    pushMutual(entity, other, obbA);
                                     pushed = true;
                                 }
-                                HitboxDamageManager.onCollision(npc, boneNamesA[ia], other);
-                                fireCollideHook(npc, other, boneNamesA[ia], "AABB");
+                                HitboxDamageManager.onCollision(npc, metadataA[ia].name, other);
+                                fireCollideHook(npc, other, metadataA[ia].name, "AABB");
                             }
                         }
                     }
                 }
             }
         }
+        HitboxPerformanceStats.report(event.getServer().overworld().getGameTime());
     }
 
     private static void fireCollideHook(EntityNPCInterface npc, Entity other,
@@ -205,4 +205,33 @@ public class EntityCollisionListener {
         }
         return Mth.clamp(resistance.cnpc_immersiveboss$getPushResistance(), 0.0F, 1.0F);
     }
+
+    public static void clearCollisionMetadata(int entityId) {
+        COLLISION_METADATA.remove(entityId);
+    }
+
+    private static CollisionBoxMeta[] getCollisionMetadata(int entityId, Map<String, OBB> obbs) {
+        CollisionBoxMeta[] metadata = COLLISION_METADATA.get(entityId);
+        if (metadata != null && metadata.length == obbs.size()) {
+            int index = 0;
+            boolean matches = true;
+            for (String name : obbs.keySet()) {
+                if (!metadata[index++].name.equals(name)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) return metadata;
+        }
+
+        metadata = new CollisionBoxMeta[obbs.size()];
+        int index = 0;
+        for (String name : obbs.keySet()) {
+            metadata[index++] = new CollisionBoxMeta(name, GeoHitboxDef.isPhysicalBone(name));
+        }
+        COLLISION_METADATA.put(entityId, metadata);
+        return metadata;
+    }
+
+    private record CollisionBoxMeta(String name, boolean physical) {}
 }

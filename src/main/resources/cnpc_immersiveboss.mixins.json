@@ -16,6 +16,7 @@
     "MixinMoveControl",
     "MixinResistances",
     "MixinNPCWrapper",
+    "MixinWorldWrapper",
     "MixinNpcDamagedEvent",
     "MixinNpcInteractEvent",
     "MixinServerGamePacketListenerImpl",

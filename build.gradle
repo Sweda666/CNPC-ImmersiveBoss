@@ -284,3 +284,123 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
+
+def scriptApiPackage = 'sweda.cnpc_immersiveboss.api'
+def scriptApiPath = scriptApiPackage.replace('.', '/')
+def scriptApiSources = layout.projectDirectory.dir("src/main/java/${scriptApiPath}")
+def scriptApiViews = layout.buildDirectory.dir('generated/script-api')
+def npcMethodGroups = [
+    'IHitboxDamageNpc': '碰撞伤害',
+    'INpcTurnControl': '转向限速',
+    'IOrbitNpc': '绕圈',
+    'IDashNpc': '冲刺',
+    'IThrowNpc': '投技',
+    'IEffectNpc': '特效实体'
+]
+def scriptApiViewTypes = [
+    'CustomNpc': npcMethodGroups,
+    'World': ['IEffectWorld': '特效实体']
+]
+def scriptApiViewIntro = [
+    'CustomNpc': '在 NPC 脚本里通过 {@code e.npc} 直接调用以下扩展方法。',
+    'World': '通过 {@code e.npc.getWorld()} 获取世界对象，再直接调用以下扩展方法。'
+]
+
+def generateScriptApiViews = tasks.register('generateScriptApiViews') {
+    inputs.property('viewTypes', scriptApiViewTypes)
+    inputs.property('viewIntroductions', scriptApiViewIntro)
+    inputs.files(scriptApiViewTypes.values().collectMany { groups ->
+        groups.keySet().collect { name -> scriptApiSources.file("${name}.java") }
+    }).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(scriptApiViews)
+
+    doLast {
+        def outputPackage = scriptApiViews.get().dir(scriptApiPath).asFile
+        outputPackage.mkdirs()
+        scriptApiViewTypes.each { viewName, groups ->
+            def imports = new TreeSet<String>()
+            def sections = []
+            def declarations = []
+            groups.each { interfaceName, title ->
+                def sourceFile = scriptApiSources.file("${interfaceName}.java").asFile
+                def sourceText = sourceFile.getText('UTF-8')
+                def interfacePattern = ~/(?ms)\Apackage\s+[^;]+;\s*((?:import\s+[^;]+;\s*)*)(?:\/\*\*(.*?)\*\/\s*)?public\s+interface\s+${interfaceName}\s*\{(.*)\}\s*\z/
+                def parts = interfacePattern.matcher(sourceText)
+                if (!parts.matches()) {
+                    throw new GradleException("Expected a standalone script API interface in ${sourceFile.name}")
+                }
+                imports.addAll(parts.group(1).readLines().collect { it.trim() }.findAll())
+                def description = parts.group(2)?.readLines()?.collect { it.replaceFirst(/^\s*\* ?/, '') }
+                    ?.join('\n')?.trim()?.replace('{@link IEffectNpc}', '{@link CustomNpc}')
+                sections.add([heading: title, description: description])
+                declarations.add(parts.group(3).stripTrailing())
+            }
+
+            def documentation = [scriptApiViewIntro[viewName],
+                '<p>本页是脚本对象的扩展速查表，直接使用已有的脚本对象即可。</p>']
+            sections.eachWithIndex { section, index ->
+                documentation.add("<h2 id=\"feature-${index + 1}\">${section.heading}</h2>")
+                if (section.description) {
+                    documentation.addAll(section.description.readLines())
+                }
+            }
+            def javadoc = documentation.collect { " * ${it}" }.join('\n')
+            new File(outputPackage, "${viewName}.java").setText(
+                "package ${scriptApiPackage};\n\n${imports.join('\n')}\n\n" +
+                    "/**\n${javadoc}\n */\npublic interface ${viewName} {" +
+                    "${declarations.join('\n')}\n}\n", 'UTF-8')
+        }
+    }
+}
+
+tasks.register('scriptApiDocs', Javadoc) {
+    group = 'documentation'
+    description = 'Generates the searchable CustomNPCs scripting API reference.'
+
+    def scriptTypes = [
+        'ImmersiveBossAPI', 'HitboxCollideEvent', 'HitboxDamagedEvent',
+        'HitboxDamageCallback', 'ThrowCallback', 'EffectCollisionCallback'
+    ]
+    def overviewFile = file('docs/api/overview.html')
+    def furtherReadingFile = file('docs/api/further-reading.html')
+
+    dependsOn generateScriptApiViews
+    source = sourceSets.main.allJava.matching {
+        include scriptTypes.collect { "${scriptApiPath}/${it}.java".toString() }
+    }
+    source(scriptApiViews.map { directory ->
+        scriptApiViewTypes.keySet().collect { name -> directory.file("${scriptApiPath}/${name}.java").asFile }
+    })
+    classpath = configurations.runtimeClasspath
+    javadocTool = javaToolchains.javadocToolFor(java.toolchain)
+    destinationDir = layout.buildDirectory.dir('docs/script-api').get().asFile
+    title = "CNPC-ImmersiveBoss ${project.version} 脚本 API"
+    inputs.file(overviewFile).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(furtherReadingFile).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(sourceSets.main.allJava).withPathSensitivity(PathSensitivity.RELATIVE)
+
+    options {
+        encoding = 'UTF-8'
+        docEncoding = 'UTF-8'
+        charSet = 'UTF-8'
+        locale = 'zh_CN'
+        overview = overviewFile.absolutePath
+        addStringOption('sourcepath', sourceSets.main.java.sourceDirectories.asPath)
+        memberLevel = JavadocMemberLevel.PUBLIC
+        noTimestamp = true
+        addBooleanOption('Xdoclint:all,-missing', true)
+    }
+
+    doLast {
+        def overviewPage = new File(destinationDir, 'index.html')
+        def furtherReading = furtherReadingFile.getText('UTF-8').stripTrailing()
+        def overviewContent = overviewPage.getText('UTF-8')
+        def titleBlock = ~/<div class="header">\s*<h1 class="title">[^<]*<\/h1>\s*<\/div>\s*/
+        if (!titleBlock.matcher(overviewContent).find() || !overviewContent.contains('id="all-packages-table"')
+                || !overviewContent.contains('</main>')) {
+            throw new GradleException('Unexpected JDK 17 Javadoc overview structure in index.html')
+        }
+        overviewPage.setText(overviewContent.replaceFirst(titleBlock, '')
+            .replace('</main>', "${furtherReading}\n</main>"), 'UTF-8')
+    }
+}

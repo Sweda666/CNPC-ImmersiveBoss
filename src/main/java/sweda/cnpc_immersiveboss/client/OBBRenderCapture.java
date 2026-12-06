@@ -54,7 +54,10 @@ public final class OBBRenderCapture {
                 GeoCube cube = bone.getCubes().get(cubeIndex);
                 Matrix4f cubeMatrix = applyCubeTransform(entityRelativeBone, cube);
                 OBB obb = OBB.fromGeckoCube(cubeMatrix, cube);
-                if (obb != null) capture.obbs.put(definition.boneName, obb);
+                if (obb != null) {
+                    capture.obbs.put(definition.boneName, obb);
+                    sweda.cnpc_immersiveboss.hitbox.HitboxPerformanceStats.capturedObb();
+                }
             } catch (RuntimeException exception) {
                 if (LOGGED_ERRORS.add(definition.boneName)) {
                     LOGGER.error("[OBB] Failed to capture cube {}: {}",

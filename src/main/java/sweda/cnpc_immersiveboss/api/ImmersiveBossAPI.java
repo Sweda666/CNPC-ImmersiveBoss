@@ -22,7 +22,7 @@ import java.util.TreeMap;
 /**
  * Static utility API for CNPC scripts to interact with ImmersiveBoss features.
  *
- * <h3>Getting the struck hitbox</h3>
+ * <h2>Getting the struck hitbox</h2>
  * The simplest way is {@code e.hitboxName} in the {@code damaged(e)} handler:
  * <pre>
  *   function damaged(e) {
@@ -37,7 +37,7 @@ import java.util.TreeMap;
  *   ImmersiveBossAPI.damageHitbox(npc, 10.0, "hb_head");
  * </pre>
  *
- * <h3>Activating collision damage</h3>
+ * <h2>Activating collision damage</h2>
  * Optional arguments can be omitted from the end. The complete form is:
  * <pre>
  *   ImmersiveBossAPI.activateHitboxDamage(
@@ -683,7 +683,7 @@ public final class ImmersiveBossAPI {
         return startDash(wrapper, target, duration, speed, false, null, null);
     }
 
-    /** Fourth option is either the curve name or the three-dimensional flag. */
+    /** The option accepts a curve name or a Boolean three-dimensional flag. */
     public static boolean startDash(ICustomNpc wrapper, Object target, Object duration,
                                     Object speed, Object option) {
         if (option instanceof Boolean || option instanceof Number) {
@@ -713,7 +713,7 @@ public final class ImmersiveBossAPI {
         return startDashTo(wrapper, target, duration, false, null, null);
     }
 
-    /** Third option is either the curve name or the three-dimensional flag. */
+    /** The option accepts a curve name or a Boolean three-dimensional flag. */
     public static boolean startDashTo(ICustomNpc wrapper, Object target, Object duration,
                                       Object option) {
         if (option instanceof Boolean || option instanceof Number) {
